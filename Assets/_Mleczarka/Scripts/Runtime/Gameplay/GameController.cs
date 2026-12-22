@@ -36,6 +36,8 @@ namespace Mleczarka.Gameplay
 
         /// <summary>Ustawiane przez menu „Nowa gra” przed przeładowaniem sceny: zaczynamy od zera mimo istniejącego zapisu.</summary>
         public static GameMode? PendingNewGame;
+        /// <summary>Kontrola wydania: nic nie jest zapisywane.</summary>
+        public static bool SuspendAll;
         public bool StartedFresh { get; private set; }
 
         void Awake()
@@ -81,9 +83,11 @@ namespace Mleczarka.Gameplay
         {
             if (playerId != Me) return Place.None;
             var pos = PlayerPosition;
+            // ciekawe miejsce ustępuje zwykłej strefie, gdyby się nakładały
+            WorldPlace found = null;
             foreach (var w in WorldPlace.All)
-                if (w && w.Contains(pos)) return new Place(w.kind, w.farmId);
-            return Place.None;
+                if (w && w.Contains(pos)) { if (w.kind != PlaceKind.Ciekawe) return new Place(w.kind, w.farmId); found = w; }
+            return found ? new Place(found.kind, found.farmId) : Place.None;
         }
 
         public WorldPlace CurrentPlace()
@@ -105,9 +109,23 @@ namespace Mleczarka.Gameplay
             bool action = !blocked && ((Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) || (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame));
             if (action) DoContextAction();
 
+            Discoveries();
+
             _autosave += Time.unscaledDeltaTime;
             if (_autosave >= autosaveSeconds) { _autosave = 0; SaveGame(); }
         }
+
+        float _nextLook;
+        /// <summary>Ciekawe miejsca (farmId = numer z LifeData.Places): pierwsza wizyta to odkrycie z nagrodą i ciekawostką.</summary>
+        void Discoveries()
+        {
+            if (Time.time < _nextLook) return; _nextLook = Time.time + 0.4f;
+            var pos = PlayerPosition;
+            foreach (var w in WorldPlace.All)
+                if (w && w.kind == PlaceKind.Ciekawe && w.farmId >= 0 && w.farmId < LifeData.Places.Length && !Sim.S.life.found.Contains(LifeData.Places[w.farmId].Id) && w.Contains(pos))
+                    Send(new DiscoverPlace(Me, LifeData.Places[w.farmId].Id));
+        }
+        public bool IsFound(WorldPlace w) => w.kind != PlaceKind.Ciekawe || (w.farmId >= 0 && w.farmId < LifeData.Places.Length && Sim.S.life.found.Contains(LifeData.Places[w.farmId].Id));
 
         void OnApplicationPause(bool pause) { if (pause) SaveGame(); }
         void OnApplicationQuit() => SaveGame();
@@ -222,7 +240,7 @@ namespace Mleczarka.Gameplay
                     return c.canister >= 1 ? "F — przelej mleko z bańki do lodówki   ·   Q przy sprzęcie — gotowanie" : "F — weź towar ze spiżarki do koszyka   ·   Q przy sprzęcie — gotowanie   ·   K — rozwój";
                 case PlaceKind.Rynek:
                     if (van) return null;
-                    if (c.hand >= 0) return $"Masz w rękach: {GameData.P((Product)c.hand).Name} — podejdź do klienta, który tego chce";
+                    if (c.hand >= 0) return $"Masz w rękach: {Mathf.Max(1, c.handQty)} × {GameData.P((Product)c.hand).Name} — podejdź do klienta, który tego chce";
                     return c.basket.Sum() > 0 ? "Klienci czekają przy straganie — weź towar z koszyka roweru (F przy rowerze) i podaj klientowi" : "Rynek: przywieź towar w koszyku roweru.";
                 case PlaceKind.Mleczarnia:
                     if (!CareerSim.Allowed(p, "hala")) return "Hala mleczarni jest na sprzedaż — " + CareerSim.LockedText("hala");
@@ -319,6 +337,8 @@ namespace Mleczarka.Gameplay
                 case "newOrder": Say("Nowe zamówienie (O — lista)."); break;
                 case "wages": Say($"Dzień {e.Id}: wypłacono pensje {e.Value} zł."); break;
                 case "fact": Fact?.Invoke(e.Text); break;
+                case "goalDone": Say($"Cel ukończony: {e.Text}. Nagroda: {Money.Zl(e.Value)} zł"); GameAudio.Play("Cel_Ukonczony"); break;
+                case "discovered": { var d = LifeData.Place(e.Text); if (d != null) Fact?.Invoke($"{d.Name}. {d.Fact}"); GameAudio.Play("Odkrycie"); break; }
                 case "missionEnd": Say(e.Text == "win" ? $"Misja wykonana! Gwiazdki: {e.Value}." : "Misja nieudana. Spróbuj jeszcze raz.", e.Text != "win"); break;
             }
         }
@@ -344,7 +364,7 @@ namespace Mleczarka.Gameplay
 
         public void SaveGame()
         {
-            if (_skipSaveOnExit || SuspendSaving) return;
+            if (_skipSaveOnExit || SuspendSaving || SuspendAll) return;
             var file = new SaveFile { game = Sim.S };
             foreach (var a in FindObjectsByType<VehicleAssembler>(FindObjectsSortMode.None))
             {

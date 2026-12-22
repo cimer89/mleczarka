@@ -66,7 +66,7 @@ namespace Mleczarka.UI
             bigFrame.Add(_bigMap);
             var legend = Row(); legend.style.marginTop = 6; legend.style.flexWrap = Wrap.Wrap;
             legend.Add(Pill("● twoje gospodarstwa", Good, Color.white)); legend.Add(Pill("● Mleczpol", Bad, Color.white)); legend.Add(Pill("● wolne", Chip, Ink));
-            legend.Add(Pill("■ mleczarnia", Brand, Color.white)); legend.Add(Pill("■ rynek", new Color(0.95f, 0.6f, 0.1f), Color.white)); legend.Add(Pill("★ cel", new Color(0.95f, 0.75f, 0.1f), Ink));
+            legend.Add(Pill("■ mleczarnia", Brand, Color.white)); legend.Add(Pill("■ rynek", new Color(0.95f, 0.6f, 0.1f), Color.white)); legend.Add(Pill("? do odkrycia", new Color(0.45f, 0.45f, 0.50f), Color.white)); legend.Add(Pill("! prośba mieszkańca", new Color(1f, 0.55f, 0.1f), Color.white)); legend.Add(Pill("★ cel", new Color(0.95f, 0.75f, 0.1f), Ink));
             bigFrame.Add(legend);
             // panel szybkiego transportu (po kliknięciu miejsca na mapie)
             _travel = Row(8); _travel.style.marginTop = 8; _travel.style.alignItems = Align.Center; _travel.style.display = DisplayStyle.None;
@@ -97,10 +97,22 @@ namespace Mleczarka.UI
                 b.pickingMode = PickingMode.Position; var place = p;
                 b.RegisterCallback<ClickEvent>(_ => SelectTravel(place));
                 b.tooltip = p.displayName;
+                if (p.kind == PlaceKind.Ciekawe) foreach (var el in new[] { m, b }) { var q = L("?", el == m ? 13 : 17, Color.white, true); q.name = "znak"; q.pickingMode = PickingMode.Ignore; q.style.unityTextAlign = TextAnchor.MiddleCenter; q.style.marginTop = el == m ? -5 : -4; el.Add(q); }
                 _markers.Add((m, b, p));
+            }
+            for (int i = 0; i < LifeSim.MaxFavors; i++)
+            {
+                var m = Mark(24); _mini.Insert(_mini.childCount - 1, m); var b = Mark(30); _bigMap.Add(b); _asks.Add((m, b));
             }
             _targetDot = Star(26); _mini.Insert(_mini.childCount - 1, _targetDot);
             _bigTargetDot = Star(30); _bigMap.Add(_bigTargetDot);
+        }
+
+        readonly List<(VisualElement mini, VisualElement big)> _asks = new List<(VisualElement, VisualElement)>();
+        static VisualElement Mark(float s)
+        {
+            var l = new Label("!"); l.style.position = Position.Absolute; l.style.width = s; l.style.height = s; l.style.fontSize = s; l.style.color = new Color(1f, 0.55f, 0.1f); l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            l.style.unityTextAlign = TextAnchor.MiddleCenter; l.style.unityTextOutlineColor = Color.white; l.style.unityTextOutlineWidth = 1.6f; l.pickingMode = PickingMode.Ignore; l.style.display = DisplayStyle.None; return l;
         }
 
         void SelectTravel(WorldPlace p)
@@ -108,11 +120,11 @@ namespace Mleczarka.UI
             if (!G || !p) return;
             GameAudio.Play("UI_Klik");
             _travelTo = p; _travel.style.display = DisplayStyle.Flex;
-            var why = FastTravel.CanGo(G, p);
+            var why = FastTravel.CanGo(G, p); string shown = G.IsFound(p) ? p.displayName : "Nieznane miejsce";
             var mode = FastTravel.Current(G);
             float km = FastTravel.Distance(G, p) / 1000f;
             _travelInfo.text = why != null
-                ? $"{p.displayName}: {why}"
+                ? $"{shown}: {why}"
                 : $"Szybki transport {FastTravel.ModeName(mode)} do: {p.displayName} — {km:0.0} km, minie ok. {FastTravel.Duration(FastTravel.TravelSeconds(G, p))} czasu gry";
             _travelGo.SetEnabled(why == null);
         }
@@ -163,6 +175,7 @@ namespace Mleczarka.UI
             if (p.kind == PlaceKind.Mleczarnia) return Brand;
             if (p.kind == PlaceKind.Rynek) return new Color(0.95f, 0.6f, 0.1f);
             if (p.kind == PlaceKind.Placowka) return new Color(0.55f, 0.35f, 0.85f);
+            if (p.kind == PlaceKind.Ciekawe) return G && G.IsFound(p) ? new Color(0.15f, 0.62f, 0.62f) : new Color(0.45f, 0.45f, 0.50f);
             if (p.kind == PlaceKind.Dom) return new Color(0.85f, 0.75f, 0.2f);
             if (!G || p.farmId < 0 || p.farmId >= G.Sim.S.farms.Count) return Color.white;
             int o = G.Sim.S.farms[p.farmId].owner;
@@ -181,6 +194,13 @@ namespace Mleczarka.UI
                 if (c.basket.Sum() > 0) return (Find(PlaceKind.Rynek), "Towar w koszyku — na rynek");
                 if (c.canister >= c.canisterCap * 0.6 || (c.canister >= 1 && c.fridge < 3)) return (Find(PlaceKind.Dom), "Mleko do lodówki — do domu");
                 if (c.pantry.Sum() > 0) return (Find(PlaceKind.Dom), "Gotowy towar w spiżarce — dom");
+                if (c.fridge < 3 && c.cowMilk >= 3) return (Find(PlaceKind.Dom), "Wydój własną krowę — za domem");
+                var goal = LifeSim.Current(G.Sim.S);
+                if (goal != null && goal.Id.StartsWith("odkryj"))
+                {
+                    var spot = WorldPlace.All.Where(w => w && w.kind == PlaceKind.Ciekawe && !G.IsFound(w)).OrderBy(w => (w.transform.position - pos).sqrMagnitude).FirstOrDefault();
+                    if (spot) return (spot, "Ciekawe miejsce do odkrycia");
+                }
                 var farm = WorldPlace.All.Where(w => w && w.kind == PlaceKind.Gospodarstwo && w.farmId >= 0 && G.Sim.S.farms[w.farmId].stock >= 0.5)
                     .OrderBy(w => (w.transform.position - pos).sqrMagnitude).FirstOrDefault();
                 if (c.fridge < 3 && farm) return (farm, $"Kup mleko: {farm.displayName}");
@@ -233,11 +253,21 @@ namespace Mleczarka.UI
             {
                 if (!place) continue;
                 var q = M.ToMap(place.transform.position); var col = MarkerColor(place);
+                if (place.kind == PlaceKind.Ciekawe) { bool known = G.IsFound(place); foreach (var mk in new[] { el, big }) { var z = mk.Q<Label>("znak"); if (z != null) z.text = known ? "★" : "?"; } }
                 float s = el.resolvedStyle.width > 0 ? el.resolvedStyle.width : 12;
                 el.style.left = MiniSize / 2 + (q.x - u.x) * full - s / 2; el.style.top = MiniSize / 2 - (q.y - u.y) * full - s / 2;
                 el.style.backgroundColor = col;
                 if (bigOpen) { float bs = big.resolvedStyle.width > 0 ? big.resolvedStyle.width : 14; big.style.left = q.x * _bigSize - bs / 2; big.style.top = (1 - q.y) * _bigSize - bs / 2; big.style.backgroundColor = col; }
             }
+
+            int ai = 0; var vil = Villagers.Instance;
+            if (vil) foreach (var (who, at, favor) in vil.Requests())
+            {
+                if (ai >= _asks.Count) break; var (mi, bi) = _asks[ai++]; var q = M.ToMap(at);
+                var o = new Vector2((q.x - u.x) * full, -(q.y - u.y) * full); mi.style.display = o.magnitude < MiniSize / 2 - 10 ? DisplayStyle.Flex : DisplayStyle.None;
+                mi.style.left = MiniSize / 2 + o.x - 12; mi.style.top = MiniSize / 2 + o.y - 12; bi.style.display = DisplayStyle.Flex; bi.style.left = q.x * _bigSize - 15; bi.style.top = (1 - q.y) * _bigSize - 15;
+            }
+            for (; ai < _asks.Count; ai++) { _asks[ai].mini.style.display = DisplayStyle.None; _asks[ai].big.style.display = DisplayStyle.None; }
 
             var (target, why) = Target(pos);
             _targetDot.style.display = _bigTargetDot.style.display = target ? DisplayStyle.Flex : DisplayStyle.None;
@@ -252,7 +282,7 @@ namespace Mleczarka.UI
                 float dist = d.magnitude;
                 _target.text = $"{why}\n{(dist >= 1000 ? $"{dist / 1000f:0.0} km" : $"{dist:0} m")} {Compass(d)}";
             }
-            else _target.text = G.CurrentPlace() ? G.CurrentPlace().displayName : "";
+            else { var cp = G.CurrentPlace(); _target.text = cp && G.IsFound(cp) ? cp.displayName : ""; }
         }
 
         static string Compass(Vector3 d)

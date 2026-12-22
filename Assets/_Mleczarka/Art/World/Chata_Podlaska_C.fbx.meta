@@ -43,7 +43,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Szyba
-    second: {fileID: 2100000, guid: 0f1c82126e0804c4b9ed0f07c0e4b37f, type: 2}
+    second: {fileID: 2100000, guid: 452fd978f852ba340b4f227228507cdb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Szyba_Domu
+    second: {fileID: 2100000, guid: 452fd978f852ba340b4f227228507cdb, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

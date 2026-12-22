@@ -18,8 +18,8 @@ namespace Mleczarka.Player
 
         [Header("Ruch")]
         public float walkSpeed = 2.0f;
-        public float runSpeed = 4.2f;
-        public float sprintSpeed = 6.5f;
+        public float runSpeed = 4.8f;
+        public float sprintSpeed = 7.5f;
         public float acceleration = 10f;
         public float turnSpeed = 720f;
         public float jumpHeight = 1.0f;
@@ -194,7 +194,7 @@ namespace Mleczarka.Player
         // ---------- rower (kariera) ----------
         public bool OnBike { get; private set; }
         public float CurrentSpeed => _speed;
-        public float bikeSpeed = 6.5f, bikeSprint = 9f;
+        public float bikeSpeed = 8.5f, bikeSprint = 12.5f;
         Transform _bike, _model; Vector3 _modelPos; Quaternion _modelRot = Quaternion.identity;
         static readonly int BikeId = Animator.StringToHash("Bike");
         bool _animHasBike;
@@ -222,7 +222,7 @@ namespace Mleczarka.Player
 
         // ---------- jazda rowerem: kierownica, przechył, rozpędzanie, hamowanie ----------
         [Header("Rower")]
-        public float bikeAccel = 2.2f, bikeBrake = 6f, bikeWheelbase = 1.08f;
+        public float bikeAccel = 3.2f, bikeBrake = 6f, bikeWheelbase = 1.08f;
         const float bikeMaxSteer = 30f, bikeMaxLean = 20f;
         /// <summary>Pochylenie tułowia w przód, żeby dłonie sięgały kierownicy (poza z biblioteki siedzi prosto jak w aucie).</summary>
         const float bikeRiderPitch = 30f;

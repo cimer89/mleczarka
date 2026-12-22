@@ -1,3 +1,17 @@
+# STAN NA 2026-12-22 — żywy świat, v0.5 (Claude)
+
+- **Dzień i noc:** `DayCycle` — słońce od 4:54 do 20:36 ze wschodu na zachód, nocą księżyc i gwiazdy; niebo to płynne przejście trzech panoram HDRI (shader `Art/Shaders/Niebo_Dzien_Noc`), światło otoczenia i mgła zmieniają się z godziną. Po zmroku świecą okna i 80 latarni (pula 7 najbliższych świateł), lampa gracza / roweru / reflektory, świetliki.
+- **Pogoda:** pogodnie, pochmurno, deszcz, poranna mgła (`LifeSim.Weather`; liczona z zapisu, pierwszy dzień zawsze pogodny). Deszcz zatrzymuje się na dachach.
+- **Dom gracza** obok letniej kuchni: wnętrze z meblami, drzwi otwierają się same, F przy łóżku — sen do 6:00 (w dzień drzemka 2 godz.), zapis po śnie. Nowa kariera zaczyna się w domu.
+- **Mieszkańcy:** 40 osób z imionami w 5 wsiach, 6 przysiółkach i Zabielsku (na ekranie tylko pobliscy). Spacerują, siedzą na ławkach, rozmawiają (F) i w karierze proszą o produkty (wykrzyknik; 1,5 × cena + 6 zł, +1 reputacji).
+- **Zwierzęta:** pies Burek (F — pogłaszcz), kury i koguty, owce, świnie, konie (Quaternius CC0; chód owcy, świni i psa przeniesiony ze szkieletu krowy w Blenderze). Druga własna krowa do kupienia.
+- **10 miejsc do odkrycia** (znak zapytania na mapie, nagroda i ciekawostka, potem szybki transport): wiatrak, bocianie gniazdo, pasieka, wieża widokowa (można wejść), ognisko, stary dąb, most, kapliczka, studnia z żurawiem, łąka z końmi. Trzy kapliczki / krzyże stojące na jezdni przesunięte na pobocze.
+- **Tempo:** 20 kolejnych celów kariery z nagrodami (panel po lewej), klienci biorą 1–3 sztuki naraz, rynek czynny 5–22, popyt wraca szybciej, szybszy bieg i rower, przeskok szybkiego transportu o połowę krótszy, niższe ceny rozwoju. Symulacja gracza: przyczepka po ok. 45 min, dostawczak po ok. 2,3 godz., hala po ok. 7 godz..
+- **Zapisy:** `GameState.life` i `CareerState.handQty`; stary zapis dostaje odhaczone osiągnięte cele bez wypłaty (test migracji).
+- **Budowa:** menu Kariera → 12 (wielokrotnie, kopia sceny w Backups). **Testy:** kariera 82/82, hala 64/64; w grze: Kariera → 13 (świat), 14 (zdjęcia interfejsu). W tle: `TestyWsadowe.Run -testGry <test> <plik wyniku>`; testy z klawiaturą (dojenie, rower) wymagają okna edytora.
+- **Płynność** w edytorze przy 2560×1440: ok. 64 kl./s na rynku w dzień, ok. 61 nocą w deszczu.
+- Modele: `Blender/Swiat_v05.blend`, `Blender/Kury.blend` (własne). Dźwięki deszczu, świerszczy, ogniska, odkrycia i celu: własna synteza.
+
 # STAN NA 2026-11-15, 10:15 — sprzedaż z ręki, placówki, rower z koszykiem (Claude)
 
 - **Rower:** wiklinowy koszyk z mocowaniem (pręty do piasty, obejmy przy kierownicy) zamiast lewitującego kartonu — model w Blender/Kariera_Kuchnia.blend → Art/Career/Rower.fbx; rowerzysta pochylony 30°, dłonie na chwytach (IK), kierownica z ramą.

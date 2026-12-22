@@ -35,7 +35,7 @@ namespace Mleczarka.EditorTools
             }
             else if (Is(assetPath, "/FarmAnimals/"))
             {
-                // zwierzęta (krowa): szkielet Generic z własnymi animacjami (Idle, WalkSlow…)
+                // zwierzęta (krowa, koń, owca, świnia, pies): szkielet Generic z własnymi animacjami (Idle, WalkSlow…)
                 mi.animationType = ModelImporterAnimationType.Generic;
                 mi.importAnimation = true;
             }

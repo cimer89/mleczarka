@@ -20,6 +20,8 @@ namespace Mleczarka.Gameplay
         readonly Dictionary<string, AudioClip> _fx = new Dictionary<string, AudioClip>();
         readonly Dictionary<string, AudioSource> _loops = new Dictionary<string, AudioSource>();
         readonly Dictionary<string, float> _last = new Dictionary<string, float>();
+        /// <summary>Głośność tła wsi (ptaki) zależna od pory dnia i pogody — ustawia DayCycle.</summary>
+        public static float AmbientScale = 1f;
         AudioSource _musA, _musB, _amb, _ui; bool _aIsCurrent = true; AudioClip _wanted;
         double _lastMoney = double.NaN;
 
@@ -39,6 +41,7 @@ namespace Mleczarka.Gameplay
         void Update()
         {
             var g = GameController.Instance;
+            _amb.volume = Mathf.MoveTowards(_amb.volume, ambientVolume * AmbientScale, Time.unscaledDeltaTime * 0.1f);
             // muzyka wg pory dnia
             AudioClip want = musicDay;
             if (g && g.Sim != null) { var c = g.Sim.Clock(); if ((c.hh >= 18 || c.hh < 6) && musicEvening) want = musicEvening; }

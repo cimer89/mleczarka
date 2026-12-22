@@ -13,6 +13,8 @@ namespace Mleczarka.ProductionFloor
     {
         public float wanderRadius = 2.5f, walkSpeed = 0.55f, turnSpeed = 50f;
         public bool own;
+        /// <summary>Odgłos (pusty = zwierzę milczy) i warunek pokazania (id zakupu w karierze, np. druga krowa).</summary>
+        public string voice = "Krowa_Muczenie", needsOwned = "";
         public string cowName = "Krasula", cowNameAcc = "Krasulę";
         public float milkReach = 2.8f;
         /// <summary>Kontroler animacji (stoi / idzie) — na korzeniu prefabu, bo nadpisanie w zagnieżdżonym modelu FBX się nie zapisuje.</summary>
@@ -42,15 +44,22 @@ namespace Mleczarka.ProductionFloor
         float _nextMoo;
         void Moo()
         {
-            if (Time.time < _nextMoo) return;
+            if (string.IsNullOrEmpty(voice) || Time.time < _nextMoo) return;
             _nextMoo = Time.time + Random.Range(25f, 80f);
             var g = G; if (!g || !g.player) return;
             if ((g.player.transform.position - transform.position).sqrMagnitude > 40f * 40f) return;
-            GameAudio.Play("Krowa_Muczenie", transform.position + Vector3.up * 1.2f + transform.forward * 1f, 0.75f, 6f);
+            GameAudio.Play(voice, transform.position + Vector3.up * 1.2f + transform.forward * 1f, 0.75f, 6f);
         }
 
+        bool _shown = true;
         void Update()
         {
+            if (!string.IsNullOrEmpty(needsOwned) && G && G.Sim != null)
+            {
+                var pl = G.Sim.S.players[GameController.Me]; bool show = CareerSim.Active(pl) && pl.career.owned.Contains(needsOwned);
+                if (show != _shown) { _shown = show; foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = show; foreach (var c in _own) if (c) c.enabled = show; }
+                if (!show) return;
+            }
             Moo();
             if (_milking) { MilkingUpdate(); return; }
             if (!_walking)
@@ -108,7 +117,7 @@ namespace Mleczarka.ProductionFloor
         GameController G => GameController.Instance;
         bool Near()
         {
-            if (!G || !G.player || G.player.CurrentVehicle || G.player.OnBike) return false;
+            if (!_shown || !G || !G.player || G.player.CurrentVehicle || G.player.OnBike) return false;
             return Flat(G.player.transform.position - transform.position) < milkReach;
         }
 
@@ -118,7 +127,7 @@ namespace Mleczarka.ProductionFloor
             if (!Near()) return null;
             var p = G.Sim.S.players[GameController.Me]; if (!CareerSim.Active(p)) return null;
             var c = p.career; int l = Mathf.FloorToInt((float)c.cowMilk + 0.01f);
-            return l >= 1 ? $"Przytrzymaj F — wydój swoją krowę, {cowNameAcc} ({l} l mleka za darmo)" : $"{cowName} jest wydojona — da 20 l mleka na dobę, wróć później";
+            return l >= 1 ? $"Przytrzymaj F — wydój swoją krowę, {cowNameAcc} ({l} l mleka za darmo)" : $"{cowName} jest wydojona — krowa da 20 l na dobę. Prześpij się w domu albo wróć później";
         }
 
         Result? Action()

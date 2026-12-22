@@ -339,6 +339,7 @@ namespace Mleczarka.ProductionFloor
         {
             if (!G || !G.player) return;
             if (_menu && _menu.IsOpen) return;
+            if (MapUI.BigMapOpen) return;   // duża mapa zasłania paski
             BikeHint();
             if (!Active) return;
             float scale = Mathf.Clamp(Screen.width / 1500f, 0.65f, 1.5f);

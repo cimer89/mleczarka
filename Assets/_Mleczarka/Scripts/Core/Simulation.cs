@@ -29,6 +29,7 @@ namespace Mleczarka.Core
         /// <summary>Uzupełnia stan ze starszego zapisu o nowe dane (np. gospodarstwa dodane z większą mapą).</summary>
         public static void Migrate(GameState s)
         {
+            LifeSim.Ensure(s);
             foreach (var p in s.players)
             {
                 CareerSim.Ensure(p);
@@ -90,6 +91,7 @@ namespace Mleczarka.Core
             }
             else for (int i = 0; i < 3; i++) S.orders.Add(GenOrder(S));
             if (mode == GameMode.Kariera) CareerSim.Start(S);
+            LifeSim.Ensure(S);
             return S;
         }
 
@@ -677,6 +679,7 @@ namespace Mleczarka.Core
             double k = GameConfig.FarmRegenMultiplier * dt / SecPerHour;
             foreach (var f in S.farms) f.stock = Math.Min(f.max, f.stock + f.rate * k);
             PumpTick(dt);
+            LifeSim.Tick(this);
             foreach (var p in S.players) if (!p.ai)
                 {
                     if (p.plant != null && p.plant.enabled)

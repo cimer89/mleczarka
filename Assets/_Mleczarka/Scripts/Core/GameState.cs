@@ -31,6 +31,7 @@ namespace Mleczarka.Core
         public RivalState rival = new RivalState();
         public MissionState mission = new MissionState();
         public List<string> seenFacts = new List<string>();
+        public LifeState life = new LifeState();   // cele, odkrycia, mieszkańcy, pogoda (WorldLife.cs)
     }
 
     [Serializable]

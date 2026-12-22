@@ -18,7 +18,7 @@ namespace Mleczarka.EditorTools
         public static void Run()
         {
             _log = new StringBuilder(); _ok = _bad = 0;
-            try { Loop(); Locks(); Migration(); HandSale(); Institutions(); Cows(); Rounding(); }
+            try { Loop(); Locks(); Migration(); HandSale(); Institutions(); Cows(); Rounding(); Life(); Batches(); }
             catch (System.Exception e) { _bad++; _log.AppendLine("WYJĄTEK " + e); }
             Directory.CreateDirectory("Screenshots"); File.WriteAllText("Screenshots/testy_kariery.txt", _log.ToString());
             Debug.Log($"[Mleczarka] Testy kariery: {_ok} OK, {_bad} błędów.");
@@ -178,6 +178,43 @@ namespace Mleczarka.EditorTools
             new CarryOrder(0, o.id).Execute(sim);
             double before = p.money; var r = new HandOverOrder(0).Execute(sim);
             Check(r.Ok && o.status == OrderStatus.Dostarczone && p.money > before && p.carried.Sum() == 0, "przekazanie odbiorcy: " + r.Msg);
+        }
+
+        static void Life()
+        {
+            _log.AppendLine("Cele, odkrycia, prośby, sen, pogoda:");
+            var w = new World(); var S = Simulation.NewGame(GameMode.Kariera, 21); var sim = new Simulation(S, w); var p = S.players[0]; var c = p.career;
+            Check(S.life.init && LifeSim.Current(S).Id == "udoj", "nowa kariera zaczyna się od celu: wydój Krasulę");
+            w.place = new Place(PlaceKind.Dom); double m0 = p.money; new MilkOwnCow(0, true, 6).Execute(sim); sim.Tick(0.25);
+            Check(S.life.goals.Contains("udoj") && System.Math.Abs(p.money - m0 - 10) < 0.001 && LifeSim.Current(S).Id == "twarog", "cel ukończony: +10 zł i następny cel");
+            Check(new DiscoverPlace(0, "wiatrak").Execute(sim).Ok && !new DiscoverPlace(0, "wiatrak").Execute(sim).Ok && S.life.found.Count == 1, "miejsce odkrywa się raz");
+            Check(LifeData.Places.Select(x => x.Id).Distinct().Count() == LifeData.Places.Length && LifeData.Goals.Select(x => x.Id).Distinct().Count() == LifeData.Goals.Length, "unikalne identyfikatory miejsc i celów");
+            new TalkTo(0, "Halina (Zabielsk)").Execute(sim); new TalkTo(0, "Halina (Zabielsk)").Execute(sim); Check(S.life.met.Count == 1, "znajomość zapisana raz");
+            Check(new AskFavor(0, "Halina (Zabielsk)").Execute(sim).Ok && !new AskFavor(0, "Halina (Zabielsk)").Execute(sim).Ok, "jedna prośba na osobę");
+            var f = LifeSim.FavorOf(S, "Halina (Zabielsk)"); var rec = CareerData.Recipes.First(r => r.Product == f.product);
+            Check(rec.Needs == null && f.qty >= 1 && f.reward > CareerData.Price((Product)f.product) * f.qty, "prośba tylko o to, co gracz umie zrobić, i płatna lepiej niż rynek");
+            Check(!new GiveFavor(0, f.npc).Execute(sim).Ok, "bez towaru nie da się oddać"); c.basket[f.product] = f.qty; double m1 = p.money; int rep = p.rep;
+            Check(new GiveFavor(0, "Halina (Zabielsk)").Execute(sim).Ok && p.money == Money.M2(m1 + f.reward) && c.basket[f.product] == 0 && p.rep == rep + 1 && S.life.favors.Count == 0, "prośba spełniona: zapłata i reputacja");
+            for (int i = 0; i < 6; i++) new AskFavor(0, "Osoba " + i).Execute(sim); Check(S.life.favors.Count == LifeSim.MaxFavors, "najwyżej 3 prośby naraz");
+            S.t = 14.5 * 60; Check(System.Math.Abs(LifeSim.SleepSeconds(S) - 9.5 * 60) < 0.01 && LifeSim.NightSleep(S), "sen o 20:30 trwa do 6:00"); S.t = 6 * 60; Check(LifeSim.SleepSeconds(S) == 120, "w południe dwugodzinna drzemka"); S.t = 20 * 60; Check(System.Math.Abs(LifeSim.SleepSeconds(S) - 4 * 60) < 0.01, "sen o 2:00 też kończy się o 6:00");
+            var kinds = new System.Collections.Generic.Dictionary<WeatherKind, int>(); bool first = true, fog = true;
+            for (int i = 0; i < 2400; i++) { S.t = i * 60.0; var k = LifeSim.Weather(S); kinds[k] = kinds.TryGetValue(k, out var n) ? n + 1 : 1; double hour = (6 + i) % 24; if (i < 12 && k != WeatherKind.Pogodnie) first = false; if (k == WeatherKind.Mgla && (hour < 4 || hour >= 8)) fog = false; }
+            Check(first && fog && kinds.Count == 4 && kinds[WeatherKind.Pogodnie] > 1100, "pogoda: pierwszy dzień pogodny, mgła tylko rano, wszystkie rodzaje (" + string.Join(", ", kinds.Select(x => x.Key + " " + x.Value / 24 + "%")) + ")");
+            S.t = 100; var back = JsonUtility.FromJson<GameState>(JsonUtility.ToJson(S)); Simulation.Migrate(back); Check(back.life.found.Contains("wiatrak") && back.life.goals.Contains("udoj") && back.life.favors.Count == 3, "zapis i odczyt celów, odkryć i próśb");
+            // zapis z wersji 0.4: bez „life”
+            var old = Simulation.NewGame(GameMode.Kariera, 4); old.life = null; old.t = 5000; old.players[0].career.unitsSold = 30; old.players[0].made[(int)Product.Twarog] = 12; old.players[0].career.hand = 2; old.players[0].career.handQty = 0; double om = old.players[0].money; Simulation.Migrate(old);
+            Check(old.life != null && old.life.goals.Contains("sprzedaz20") && old.players[0].money == om && old.players[0].career.handQty == 1, "stary zapis: osiągnięte cele odhaczone bez wypłaty, towar w ręku zostaje");
+        }
+
+        static void Batches()
+        {
+            _log.AppendLine("Sprzedaż po kilka sztuk i druga krowa:");
+            var w = new World(); var S = Simulation.NewGame(GameMode.Kariera, 33); var sim = new Simulation(S, w); var p = S.players[0]; var c = p.career; int tw = (int)Product.Twarog;
+            c.basket[tw] = 5; w.place = new Place(PlaceKind.Rynek);
+            Check(new TakeFromBasket(0, Product.Twarog, 9).Execute(sim).Ok && c.handQty == CareerSim.MaxHand && c.basket[tw] == 2, "do rąk najwyżej 3 sztuki");
+            double m = p.money; Check(new HandSell(0, Product.Twarog, 2).Execute(sim).Ok && c.handQty == 1 && c.hand == tw && c.unitsSold == 2 && p.money > m + 25, "klient bierze 2, trzecia zostaje w rękach");
+            Check(new ReturnHand(0).Execute(sim).Ok && c.basket[tw] == 3 && c.handQty == 0 && c.hand == -1, "reszta wraca do koszyka");
+            p.money = 1000; c.cowMilk = 20; Check(new BuyCareerItem(0, "krowa2").Execute(sim).Ok && c.cowMilk == 40 && CareerData.CowMilkMax(c) == 40, "druga krowa: 40 l"); c.cowMilk = 0; for (int i = 0; i < 4 * 1440; i++) sim.Tick(0.25); Check(System.Math.Abs(c.cowMilk - 40) < 0.1, "dwie krowy dają 40 l na dobę");
         }
 
         static void Migration()

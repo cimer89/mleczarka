@@ -52,14 +52,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Furtka_Pastwisko
       objectReference: {fileID: 0}
-    - target: {fileID: 1660232153274386928, guid: cdbc863f1e70f594188b9b83b32acf26, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 8966e9f41aeca014cb3377cd9fd1dbef, type: 2}
-    - target: {fileID: 2231290366084623638, guid: cdbc863f1e70f594188b9b83b32acf26, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 8966e9f41aeca014cb3377cd9fd1dbef, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -121,6 +113,7 @@ MonoBehaviour:
   openAngle: 95
   openDistance: 3.2
   speed: 140
+  sound: Furtka_Skrzypi
 --- !u!1 &4045101329207458910 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -8930550174107095590, guid: cdbc863f1e70f594188b9b83b32acf26, type: 3}

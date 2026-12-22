@@ -26,6 +26,7 @@ namespace Mleczarka.Core
         public List<KitchenJob> jobs = new List<KitchenJob>();
         public int nextJob;
         public int hand = -1;                          // produkt trzymany w dłoniach (sprzedaż z ręki klientowi), -1 = nic
+        public int handQty;                            // ile sztuk w dłoniach (stare zapisy: 0 przy hand >= 0 oznacza 1)
         public double sold;                            // zarobek ze straganu (statystyka)
         public int unitsSold;
         public double cowMilk = 20;                    // mleko od własnej krowy na działce (darmowe, do 20 l na dobę)
@@ -59,7 +60,9 @@ namespace Mleczarka.Core
         public const double LitersPerFarmUnit = 10;      // 1 „litr umowny” zapasu gospodarstwa = 10 l w bańce
         public const int SmallPot = 2, BigPot = 6;
         public const double LitersPerCow = 20;           // krowa daje 20 l mleka na dobę
-        public const double OwnCowMax = 20;              // własna krowa: tyle mleka czeka najwyżej do wydojenia
+        public const double OwnCowMax = 20;              // własna krowa: tyle mleka czeka najwyżej do wydojenia (na każdą krowę)
+        public static int OwnCows(CareerState c) => c.owned.Contains("krowa2") ? 2 : 1;
+        public static double CowMilkMax(CareerState c) => OwnCowMax * OwnCows(c);
 
         // ceny na straganie (domowe produkty)
         public static double Price(Product p)
@@ -111,16 +114,17 @@ namespace Mleczarka.Core
             new CareerItem { Id = "kuchnia", Name = "Letnia kuchnia, garnek, słoiki", Price = 0, Tier = 0, Info = "Na start: twaróg, mleko, jogurt, śmietana." },
             new CareerItem { Id = "maselnica", Name = "Maselnica", Price = 90, Tier = 1, Info = "Odblokowuje masło." },
             new CareerItem { Id = "grzybek", Name = "Grzybek kefirowy", Price = 35, Tier = 1, Info = "Odblokowuje kefir." },
-            new CareerItem { Id = "garnek_duzy", Name = "Duży garnek", Price = 150, Tier = 1, Info = "Partie do 6 sztuk zamiast 2." },
-            new CareerItem { Id = "przyczepka", Name = "Przyczepka rowerowa", Price = 320, Tier = 2, Info = "Bańki 40 l zamiast 10 l, koszyk 20 sztuk zamiast 6." },
-            new CareerItem { Id = "wirowka_r", Name = "Wirówka ręczna", Price = 280, Tier = 2, Info = "Szybkie oddzielanie śmietanki, 60% więcej śmietanki z mleka." },
-            new CareerItem { Id = "lodowka2", Name = "Druga lodówka", Price = 420, Tier = 2, Info = "Lodówka 80 l zamiast 20 l." },
-            new CareerItem { Id = "prasa_r", Name = "Prasa do sera", Price = 450, Tier = 2, Info = "Odblokowuje ser żółty." },
-            new CareerItem { Id = "stragan", Name = "Własny stragan z daszkiem", Price = 600, Tier = 2, Info = "Ceny na rynku +15%, klienci szybciej wracają." },
-            new CareerItem { Id = "dostawczak", Name = "Stary dostawczak", Price = 3500, Tier = 3, Requires = "przyczepka", Info = "Możesz jeździć dostawczakiem: ładujesz towar z domu (F) i realizujesz zamówienia." },
-            new CareerItem { Id = "cysterna", Name = "Używana cysterna", Price = 7000, Tier = 3, Requires = "dostawczak", Info = "Umowy z gospodarstwami i odbiór mleka cysterną. Rozładunek do lodówek w domu." },
-            new CareerItem { Id = "hala", Name = "Hala mleczarni", Price = 12000, Tier = 4, Requires = "cysterna", Info = "Przejmujesz halę produkcyjną: zbiornik, stara linia, magazyn, zarządzanie (TAB)." },
-            new CareerItem { Id = "skrzydlo", Name = "Skrzydło maszyn", Price = 25000, Tier = 5, Requires = "hala", Info = "Pełny ciąg maszyn: wirówka, pasteryzator, UHT, fermentatory, maślnica, sery, pakowanie." },
+            new CareerItem { Id = "garnek_duzy", Name = "Duży garnek", Price = 120, Tier = 1, Info = "Partie do 6 sztuk zamiast 2." },
+            new CareerItem { Id = "krowa2", Name = "Druga krowa: Mućka", Price = 260, Tier = 2, Info = "Dwa razy więcej własnego mleka: 40 l na dobę za darmo." },
+            new CareerItem { Id = "przyczepka", Name = "Przyczepka rowerowa", Price = 240, Tier = 2, Info = "Bańki 40 l zamiast 10 l, koszyk 20 sztuk zamiast 6." },
+            new CareerItem { Id = "wirowka_r", Name = "Wirówka ręczna", Price = 200, Tier = 2, Info = "Szybkie oddzielanie śmietanki, 60% więcej śmietanki z mleka." },
+            new CareerItem { Id = "lodowka2", Name = "Druga lodówka", Price = 280, Tier = 2, Info = "Lodówka 80 l zamiast 20 l." },
+            new CareerItem { Id = "prasa_r", Name = "Prasa do sera", Price = 320, Tier = 2, Info = "Odblokowuje ser żółty." },
+            new CareerItem { Id = "stragan", Name = "Własny stragan z daszkiem", Price = 400, Tier = 2, Info = "Ceny na rynku +15%, klienci szybciej wracają." },
+            new CareerItem { Id = "dostawczak", Name = "Stary dostawczak", Price = 1500, Tier = 3, Requires = "przyczepka", Info = "Możesz jeździć dostawczakiem: ładujesz towar z domu (F) i realizujesz zamówienia." },
+            new CareerItem { Id = "cysterna", Name = "Używana cysterna", Price = 3000, Tier = 3, Requires = "dostawczak", Info = "Umowy z gospodarstwami i odbiór mleka cysterną. Rozładunek do lodówek w domu." },
+            new CareerItem { Id = "hala", Name = "Hala mleczarni", Price = 6000, Tier = 4, Requires = "cysterna", Info = "Przejmujesz halę produkcyjną: zbiornik, stara linia, magazyn, zarządzanie (TAB)." },
+            new CareerItem { Id = "skrzydlo", Name = "Skrzydło maszyn", Price = 12000, Tier = 5, Requires = "hala", Info = "Pełny ciąg maszyn: wirówka, pasteryzator, UHT, fermentatory, maślnica, sery, pakowanie." },
         };
 
         public static CareerItem Item(string id) => Items.FirstOrDefault(i => i.Id == id);
@@ -157,6 +161,7 @@ namespace Mleczarka.Core
             { var d = Enumerable.Repeat(1.0, GameData.ProductCount).ToArray(); if (c.demand != null) Array.Copy(c.demand, d, c.demand.Length); c.demand = d; }
             if (c.owned == null) c.owned = new List<string>();
             if (c.jobs == null) c.jobs = new List<KitchenJob>();
+            c.handQty = c.hand < 0 ? 0 : Math.Max(1, c.handQty);
         }
         /// <summary>Kariera: gospodarstwo daje tyle mleka, ile mają krowy (krowy × 20 l na dobę), i trzyma najwyżej zapas z jednej doby.</summary>
         public static void ApplyCows(GameState S, bool fill)
@@ -193,6 +198,7 @@ namespace Mleczarka.Core
             {
                 case "przyczepka": c.canisterCap = Math.Max(c.canisterCap, 40); c.basketCap = Math.Max(c.basketCap, 20); break;
                 case "lodowka2": c.fridgeCap = Math.Max(c.fridgeCap, 80); break;
+                case "krowa2": c.cowMilk += CareerData.OwnCowMax; break;
             }
         }
 
@@ -226,7 +232,7 @@ namespace Mleczarka.Core
             double avail = Math.Floor(c.cowMilk + 0.01);
             if (avail < 1)
             {
-                double h = (1 - c.cowMilk) / CareerData.LitersPerCow * 24;
+                double h = (1 - c.cowMilk) / (CareerData.LitersPerCow * CareerData.OwnCows(c)) * 24;
                 return Result.Fail($"Krowa jest wydojona. Następny litr za ok. {Math.Max(1, Math.Ceiling(h)):0} godz.");
             }
             avail = Math.Min(avail, Math.Max(1, Math.Floor(maxLiters)));
@@ -234,6 +240,7 @@ namespace Mleczarka.Core
             double toCan = Math.Min(avail - toFridge, Math.Floor(c.canisterCap - c.canister + 1e-6));
             if (toFridge + toCan < 1) return Result.Fail("Lodówka i bańka są pełne — najpierw zrób coś z mleka.");
             c.fridge += toFridge; c.canister += toCan; c.cowMilk = Math.Max(0, c.cowMilk - toFridge - toCan);
+            if (sim.S.life != null) sim.S.life.milked += toFridge + toCan;
             string where = toCan > 0 ? $"{toFridge:0} l do lodówki, {toCan:0} l do bańki" : $"do lodówki ({L(c.fridge)}/{c.fridgeCap:0} l)";
             return Result.Success($"Wydojono {toFridge + toCan:0} l od własnej krowy — za darmo, {where}.");
         }
@@ -358,15 +365,19 @@ namespace Mleczarka.Core
 
         // ---------- sprzedaż z ręki ----------
 
-        /// <summary>Bierze jedną sztukę z koszyka roweru do rąk.</summary>
-        public static Result TakeFromBasket(Simulation sim, int pid, Product pr)
+        /// <summary>Najwięcej sztuk jednego produktu naraz w rękach.</summary>
+        public const int MaxHand = 3;
+
+        /// <summary>Bierze towar z koszyka roweru do rąk (tyle, ile chce klient, najwyżej MaxHand sztuk).</summary>
+        public static Result TakeFromBasket(Simulation sim, int pid, Product pr, int max = 1)
         {
             var p = sim.S.players[pid]; var c = p.career;
             if (!Active(p)) return Result.Fail("Tylko w karierze.");
             if (c.hand >= 0) return Result.Fail("Masz już towar w rękach — podaj go klientowi albo odłóż (F przy koszyku).");
             if (c.basket[(int)pr] <= 0) return Result.Fail($"W koszyku nie ma: {GameData.P(pr).Name}.");
-            c.basket[(int)pr]--; c.hand = (int)pr;
-            return Result.Success($"W rękach: {GameData.P(pr).Name}. Podejdź do klienta i naciśnij F.");
+            int n = Math.Max(1, Math.Min(max, Math.Min(MaxHand, c.basket[(int)pr])));
+            c.basket[(int)pr] -= n; c.hand = (int)pr; c.handQty = n;
+            return Result.Success($"W rękach: {n} × {GameData.P(pr).Name}. Podejdź do klienta i naciśnij F.");
         }
 
         /// <summary>Odkłada towar z rąk z powrotem do koszyka.</summary>
@@ -374,22 +385,28 @@ namespace Mleczarka.Core
         {
             var c = sim.S.players[pid].career;
             if (c.hand < 0) return Result.Fail("Nic nie trzymasz.");
-            c.basket[c.hand]++; c.hand = -1;
+            c.basket[c.hand] += Math.Max(1, c.handQty); c.hand = -1; c.handQty = 0;
             return Result.Success("Odłożono do koszyka.");
         }
 
         /// <summary>Podanie towaru klientowi na rynku: płaci cenę straganu z dopłatą za obsługę, jeśli dostał to, czego chciał.</summary>
-        public static Result HandSell(Simulation sim, int pid, Product wanted)
+        public static Result HandSell(Simulation sim, int pid, Product wanted, int qty = 1)
         {
             var p = sim.S.players[pid]; var c = p.career;
             if (!sim.IsAtPlace(pid, PlaceKind.Rynek)) return Result.Fail("Klienci czekają na rynku.");
             if (c.hand < 0) return Result.Fail("Najpierw weź towar z koszyka (F przy rowerze).");
             if (c.hand != (int)wanted) return Result.Fail($"Klient chce: {GameData.P(wanted).Name}, a nie {GameData.P((Product)c.hand).Name}.");
-            double price = Money.M2(StallPrice(p, wanted) * 1.1);
-            c.hand = -1; c.demand[(int)wanted] = Math.Max(0.35, c.demand[(int)wanted] * 0.93);
-            p.money = Money.M2(p.money + price); p.earned += price; c.sold += price; c.unitsSold++;
+            int n = Math.Max(1, Math.Min(qty, Math.Max(1, c.handQty))); double price = 0;
+            for (int i = 0; i < n; i++)
+            {
+                price += Money.M2(StallPrice(p, wanted) * 1.1);
+                c.demand[(int)wanted] = Math.Max(0.35, c.demand[(int)wanted] * 0.95);
+            }
+            price = Money.M2(price);
+            c.handQty = Math.Max(1, c.handQty) - n; if (c.handQty <= 0) { c.hand = -1; c.handQty = 0; }
+            p.money = Money.M2(p.money + price); p.earned += price; c.sold += price; c.unitsSold += n;
             sim.EmitEvent("handSold", p.id, (int)wanted, price, GameData.P(wanted).Name);
-            return Result.Success($"Sprzedano: {GameData.P(wanted).Name} za {Money.Zl(price)} zł.");
+            return Result.Success($"Sprzedano: {n} × {GameData.P(wanted).Name} za {Money.Zl(price)} zł.");
         }
 
         public static Result Buy(Simulation sim, int pid, string id)
@@ -444,8 +461,8 @@ namespace Mleczarka.Core
                     sim.EmitEvent("kitchenStep", p.id, j.id, 0, r.Msg);
                 }
             }
-            c.cowMilk = Math.Min(CareerData.OwnCowMax, c.cowMilk + CareerData.LitersPerCow * dt / GameConfig.DaySeconds);
-            double rec = (c.owned.Contains("stragan") ? 0.09 : 0.05) * dt / (GameConfig.DaySeconds / 24);
+            c.cowMilk = Math.Min(CareerData.CowMilkMax(c), c.cowMilk + CareerData.LitersPerCow * CareerData.OwnCows(c) * dt / GameConfig.DaySeconds);
+            double rec = (c.owned.Contains("stragan") ? 0.14 : 0.09) * dt / (GameConfig.DaySeconds / 24);
             for (int i = 0; i < c.demand.Length; i++) c.demand[i] = Math.Min(1, c.demand[i] + rec);
         }
     }
@@ -457,9 +474,9 @@ namespace Mleczarka.Core
     public sealed class StartKitchen : Cmd { public readonly string Recipe; public readonly int Qty; public StartKitchen(int pid, string r, int q) : base(pid) { Recipe = r; Qty = q; } public override Result Execute(Simulation s) => CareerSim.StartJob(s, PlayerId, Recipe, Qty); }
     public sealed class KitchenAct : Cmd { public readonly string Station; public KitchenAct(int pid, string st) : base(pid) { Station = st; } public override Result Execute(Simulation s) => CareerSim.Act(s, PlayerId, Station); }
     public sealed class LoadBasket : Cmd { public LoadBasket(int pid) : base(pid) { } public override Result Execute(Simulation s) => CareerSim.LoadBasket(s, PlayerId); }
-    public sealed class TakeFromBasket : Cmd { public readonly Product Pr; public TakeFromBasket(int pid, Product pr) : base(pid) { Pr = pr; } public override Result Execute(Simulation s) => CareerSim.TakeFromBasket(s, PlayerId, Pr); }
+    public sealed class TakeFromBasket : Cmd { public readonly Product Pr; public readonly int Max; public TakeFromBasket(int pid, Product pr, int max = 1) : base(pid) { Pr = pr; Max = max; } public override Result Execute(Simulation s) => CareerSim.TakeFromBasket(s, PlayerId, Pr, Max); }
     public sealed class ReturnHand : Cmd { public ReturnHand(int pid) : base(pid) { } public override Result Execute(Simulation s) => CareerSim.ReturnHand(s, PlayerId); }
-    public sealed class HandSell : Cmd { public readonly Product Wanted; public HandSell(int pid, Product w) : base(pid) { Wanted = w; } public override Result Execute(Simulation s) => CareerSim.HandSell(s, PlayerId, Wanted); }
+    public sealed class HandSell : Cmd { public readonly Product Wanted; public readonly int Qty; public HandSell(int pid, Product w, int qty = 1) : base(pid) { Wanted = w; Qty = qty; } public override Result Execute(Simulation s) => CareerSim.HandSell(s, PlayerId, Wanted, Qty); }
     public sealed class SellBasket : Cmd { public SellBasket(int pid) : base(pid) { } public override Result Execute(Simulation s) => CareerSim.SellBasket(s, PlayerId); }
     public sealed class BuyCareerItem : Cmd { public readonly string Id; public BuyCareerItem(int pid, string id) : base(pid) { Id = id; } public override Result Execute(Simulation s) => CareerSim.Buy(s, PlayerId, Id); }
     public sealed class UnloadTankerHome : Cmd { public UnloadTankerHome(int pid) : base(pid) { } public override Result Execute(Simulation s) => CareerSim.UnloadTankerHome(s, PlayerId); }

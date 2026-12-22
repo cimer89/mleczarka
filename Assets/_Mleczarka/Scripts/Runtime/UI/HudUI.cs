@@ -17,7 +17,7 @@ namespace Mleczarka.UI
     public class HudUI : MonoBehaviour
     {
         GameController G => GameController.Instance;
-        VisualElement _root, _top, _vehicle, _toasts, _panel;
+        VisualElement _root, _top, _vehicle, _toasts, _panel, _goal;
         Label _hint, _keys;
         VisualElement _fact; float _factT;
         float _refresh;
@@ -37,7 +37,8 @@ namespace Mleczarka.UI
             _keys = L("E wsiądź / wysiądź  ·  F akcja  ·  O zamówienia  ·  TAB mleczarnia  ·  G garaż  ·  M mapa  ·  R postaw pojazd", 15, new Color(1, 1, 1, 0.9f), true);
             _keys.style.position = Position.Absolute; _keys.style.left = 20; _keys.style.bottom = 18; _keys.style.backgroundColor = Dark; Round(_keys, 10); Pad(_keys, 6, 12);
             _toasts = new VisualElement(); _toasts.style.position = Position.Absolute; _toasts.style.right = 20; _toasts.style.bottom = 20; _toasts.style.width = 440; _toasts.pickingMode = PickingMode.Ignore;
-            _root.Add(_top); _root.Add(_vehicle); _root.Add(hintWrap); _root.Add(_keys); _root.Add(_toasts);
+            _goal = Card(Panel, 16, 8, 14); _goal.style.position = Position.Absolute; _goal.style.left = 20; _goal.style.top = 150; _goal.style.width = 360; _goal.style.borderLeftWidth = 6; _goal.style.borderLeftColor = new Color(0.95f, 0.7f, 0.1f); _goal.pickingMode = PickingMode.Ignore; _goal.style.display = DisplayStyle.None;
+            _root.Add(_top); _root.Add(_vehicle); _root.Add(_goal); _root.Add(hintWrap); _root.Add(_keys); _root.Add(_toasts);
         }
 
         void Start()
@@ -67,7 +68,7 @@ namespace Mleczarka.UI
             if (_open == "dairy" && G.PlaceOf(GameController.Me).Kind != PlaceKind.Mleczarnia) Close();
 
             _refresh -= Time.unscaledDeltaTime;
-            if (_refresh <= 0) { _refresh = 0.25f; RefreshTop(); RefreshVehicle(); if (_open != null) BuildPanel(); }
+            if (_refresh <= 0) { _refresh = 0.25f; RefreshTop(); RefreshVehicle(); RefreshGoal(); if (_open != null) BuildPanel(); }
             var hint = _open == null ? G.ContextHint() : null;
             _hint.text = hint ?? ""; _hint.style.display = string.IsNullOrEmpty(hint) ? DisplayStyle.None : DisplayStyle.Flex;
 
@@ -95,7 +96,20 @@ namespace Mleczarka.UI
                 _top.Add(Pill(S.noTimeLimits ? $"Misja: {S.mission.title}" : $"Misja: {S.mission.title} — {(int)(left / 60)}:{(int)(left % 60):00}", new Color(0.55f, 0.3f, 0.7f), Color.white, 18));
             }
             int claimed = G.Sim.ClaimedBy(GameController.Me).Count(), open = S.orders.Count(o => o.status == OrderStatus.Otwarte);
-            _top.Add(Pill($"Zamówienia: {claimed} przyjęte, {open} wolne", Chip, Ink, 16));
+            if (CareerSim.Allowed(p, "dostawczak")) _top.Add(Pill($"Zamówienia: {claimed} przyjęte, {open} wolne", Chip, Ink, 16));
+            _keys.text = CareerSim.Active(p) && !(G.player && G.player.CurrentVehicle) ? "WASD ruch  ·  Shift szybciej  ·  E rower / pojazd  ·  F akcja  ·  Q gotowanie  ·  K rozwój  ·  M mapa i szybki transport" : "E wsiądź / wysiądź  ·  F akcja  ·  O zamówienia  ·  TAB mleczarnia  ·  G garaż  ·  M mapa  ·  R postaw pojazd";
+        }
+
+        /// <summary>Bieżący cel kariery: co zrobić, jak, postęp i nagroda.</summary>
+        void RefreshGoal()
+        {
+            var S = G.Sim.S; var g = LifeSim.Current(S); bool show = g != null && _open == null && !(G.player && G.player.InputBlocked);
+            _goal.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; if (!show) return;
+            _goal.Clear(); var (have, need) = g.Progress(S, S.players[GameController.Me]);
+            var r = Row(); r.style.justifyContent = Justify.SpaceBetween; r.Add(L($"Cel {LifeData.Goals.ToList().IndexOf(g) + 1}/{LifeData.Goals.Length}", 14, Muted, true)); r.Add(L($"+{Money.Zl(g.Reward)} zł", 15, Good, true)); _goal.Add(r);
+            var t = L(g.Title, 19, Ink, true); t.style.whiteSpace = WhiteSpace.Normal; _goal.Add(t);
+            var h = L(g.Hint, 16, new Color(0.22f, 0.17f, 0.12f, 0.92f)); h.style.whiteSpace = WhiteSpace.Normal; _goal.Add(h);
+            if (need > 1) { var b = Row(); b.style.marginTop = 5; b.Add(Bar((float)(have / need), new Color(0.95f, 0.7f, 0.1f), 230, 10)); var n = L($"  {System.Math.Min(System.Math.Floor(have), need):0}/{need:0}", 15, Ink, true); b.Add(n); _goal.Add(b); }
         }
 
         void RefreshVehicle()

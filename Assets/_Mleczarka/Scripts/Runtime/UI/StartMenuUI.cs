@@ -156,6 +156,7 @@ namespace Mleczarka.UI
                 "Przy przyjęciu mleka: 1–8 — produkt, − / + — wielkość partii, Q — start partii",
                 "TAB — zarządzanie mleczarnią · O — zamówienia · M — mapa · G — garaż przy pojeździe",
                 "Kariera: B — rower (przy rowerze), K — rozwój i zakupy, F — kup mleko / przelej do lodówki / sprzedaj na rynku",
+                "Mieszkańcy: F — rozmowa; wykrzyknik nad głową to prośba o produkt. Dom: F przy łóżku — sen do 6:00",
                 "Escape — menu i pauza",
             };
             foreach (var r in rows) { var l = L(r, 16, Ink); l.style.whiteSpace = WhiteSpace.Normal; l.style.marginBottom = 6; card.Add(l); }

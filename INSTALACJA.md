@@ -35,6 +35,9 @@ Zapis jest w folderze użytkownika Windows, nie w folderze gry:
 - **TAB** — zarządzanie mleczarnią, **O** — zamówienia, **M** — mapa, **G** — garaż.
 - **Szybki transport:** otwórz mapę (**M**), kliknij miejsce i **Jedź**. Czas gry przeskoczy o tyle, ile trwałaby podróż: pieszo najdłużej, rowerem krócej, pojazdem najkrócej.
 - Kariera: **B** — rower, **K** — rozwój i zakupy, **1–9** — produkt, **− / +** — wielkość partii.
+- **Mieszkańcy:** **F** — rozmowa. Wykrzyknik nad głową to prośba o produkt (płacą lepiej niż rynek; towar w koszyku roweru albo w rękach).
+- **Dom:** **F** przy łóżku — sen do 6:00. Rynek działa od 5:00 do 22:00.
+- **Znaki zapytania na mapie** to miejsca do odkrycia z nagrodą.
 - **Escape** — menu i pauza (tam też pełna lista sterowania).
 
 ## Odinstalowanie

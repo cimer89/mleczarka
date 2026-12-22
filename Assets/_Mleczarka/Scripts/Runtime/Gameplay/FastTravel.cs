@@ -14,6 +14,8 @@ namespace Mleczarka.Gameplay
         /// <summary>Drogi nie biegną prosto — trasa jest dłuższa od linii prostej.</summary>
         public const float RoadFactor = 1.3f;
         public const float MinDistance = 60f;
+        /// <summary>Przeskok czasu jest o połowę krótszy niż prawdziwa jazda — podróż mapą ma oszczędzać dzień, a nie go zabierać.</summary>
+        public const double TimeFactor = 0.5;
 
         public enum Mode { Pieszo, Rower, Pojazd }
 
@@ -40,7 +42,7 @@ namespace Mleczarka.Gameplay
         }
 
         /// <summary>Czas podróży w sekundach symulacji (1 s = 1 minuta gry).</summary>
-        public static double TravelSeconds(GameController g, WorldPlace p) => Distance(g, p) * RoadFactor / Speed(g);
+        public static double TravelSeconds(GameController g, WorldPlace p) => Distance(g, p) * RoadFactor / Speed(g) * TimeFactor;
 
         public static string Duration(double simSeconds)
         {
@@ -53,6 +55,7 @@ namespace Mleczarka.Gameplay
         public static string CanGo(GameController g, WorldPlace p)
         {
             if (!g || !g.player || !p) return "Brak gracza albo celu.";
+            if (!g.IsFound(p)) return "Najpierw odkryj to miejsce — podejdź do znaku zapytania na mapie.";
             if (Distance(g, p) < MinDistance) return "Jesteś już na miejscu.";
             if (g.Sim.S.players[GameController.Me].carriedOrder >= 0) return "Najpierw odłóż skrzynkę z zamówieniem do dostawczaka.";
             return null;

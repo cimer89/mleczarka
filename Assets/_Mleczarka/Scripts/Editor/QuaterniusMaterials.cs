@@ -129,6 +129,30 @@ namespace Mleczarka.EditorTools
                 new Spec { name = "Twarog_Bialy", color = new Color(0.96f, 0.95f, 0.90f), smoothness = 0.2f },
                 new Spec { name = "Maslo_Zolte", color = new Color(0.98f, 0.88f, 0.48f), smoothness = 0.45f },
                 new Spec { name = "Lampka_Lodowki", color = new Color(1.0f, 0.95f, 0.8f), smoothness = 0.8f, emission = new Color(1.0f, 0.86f, 0.55f) },
+                // Dom gracza, latarnie i ciekawe miejsca (Swiat_v05.blend)
+                new Spec { name = "Szyba_Domu", color = new Color(0.42f, 0.56f, 0.66f), smoothness = 0.92f },
+                new Spec { name = "Swiatlo_Latarni", color = new Color(1f, 0.88f, 0.62f), smoothness = 0.6f },
+                new Spec { name = "Koldra", color = new Color(0.72f, 0.16f, 0.15f), smoothness = 0.08f },
+                new Spec { name = "Posciel", color = new Color(0.94f, 0.93f, 0.89f), smoothness = 0.08f },
+                new Spec { name = "Kafel", color = new Color(0.80f, 0.86f, 0.83f), smoothness = 0.75f },
+                new Spec { name = "Dywan", color = new Color(0.55f, 0.14f, 0.16f), smoothness = 0.05f },
+                new Spec { name = "Dywan_Pas", color = new Color(0.93f, 0.80f, 0.45f), smoothness = 0.05f },
+                new Spec { name = "Firanka", color = new Color(0.96f, 0.95f, 0.92f), smoothness = 0.05f },
+                new Spec { name = "Ul_Zolty", color = new Color(0.93f, 0.74f, 0.25f), smoothness = 0.3f },
+                new Spec { name = "Ul_Niebieski", color = new Color(0.32f, 0.55f, 0.78f), smoothness = 0.3f },
+                new Spec { name = "Ul_Zielony", color = new Color(0.42f, 0.62f, 0.36f), smoothness = 0.3f },
+                new Spec { name = "Pioro_Biale", color = new Color(0.95f, 0.95f, 0.93f), smoothness = 0.1f },
+                new Spec { name = "Pioro_Czarne", color = new Color(0.06f, 0.06f, 0.07f), smoothness = 0.25f },
+                new Spec { name = "Dziob_Czerwony", color = new Color(0.85f, 0.20f, 0.10f), smoothness = 0.4f },
+                new Spec { name = "Galazki", color = new Color(0.36f, 0.27f, 0.17f), smoothness = 0.05f },
+                new Spec { name = "Kamien", color = new Color(0.52f, 0.51f, 0.48f), smoothness = 0.15f },
+                new Spec { name = "Gont", color = new Color(0.34f, 0.27f, 0.21f), smoothness = 0.1f },
+                new Spec { name = "Plotno_Smigla", color = new Color(0.88f, 0.84f, 0.72f), smoothness = 0.05f, twoSided = true },
+                new Spec { name = "Kura_Ruda", color = new Color(0.62f, 0.30f, 0.13f), smoothness = 0.12f },
+                new Spec { name = "Kura_Biala", color = new Color(0.93f, 0.90f, 0.84f), smoothness = 0.12f },
+                new Spec { name = "Kura_Ogon", color = new Color(0.16f, 0.13f, 0.12f), smoothness = 0.3f },
+                new Spec { name = "Kura_Zolta", color = new Color(0.93f, 0.66f, 0.18f), smoothness = 0.3f },
+                new Spec { name = "Wegiel", color = new Color(0.05f, 0.045f, 0.04f), smoothness = 0.1f },
                 // Maszyny mleczarni (własne modele z Blendera)
                 new Spec { name = "Stal_Nierdzewna", color = new Color(0.80f, 0.82f, 0.85f), smoothness = 0.72f, metallic = 0.85f },
                 new Spec { name = "Stal_Rama", color = new Color(0.30f, 0.36f, 0.44f), smoothness = 0.5f, metallic = 0.6f },
@@ -303,7 +327,8 @@ namespace Mleczarka.EditorTools
                     var existing = mi.GetExternalObjectMap();
                     foreach (var name in embedded)
                     {
-                        if (!mats.TryGetValue(name, out var mat)) continue;
+                        // szyby chat świecą nocą, szyby aut nie — chaty dostają osobny materiał
+                        if (!mats.TryGetValue(name == "Szyba" && path.Contains("Chata_Podlaska") ? "Szyba_Domu" : name, out var mat)) continue;
                         var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), name);
                         if (existing.TryGetValue(id, out var cur) && cur == mat) continue;
                         mi.AddRemap(id, mat);

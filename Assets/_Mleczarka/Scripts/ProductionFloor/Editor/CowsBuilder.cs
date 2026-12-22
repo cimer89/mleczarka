@@ -22,7 +22,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
         const string Dir = "Assets/_Mleczarka/Art/ThirdParty/Quaternius/FarmAnimals/";
         const string Fbx = Dir + "Cow.fbx", Ctrl = Dir + "Krowa.controller", PrefabPath = "Assets/_Mleczarka/Prefabs/World/Krowa.prefab";
         const float CowLength = 2.3f;
-        const string FenceFbx = "Assets/_Mleczarka/Art/ThirdParty/Quaternius/MedievalVillageMegaKit/FBX/Prop_WoodenFence_Single.fbx";
+        internal const string FenceFbx = "Assets/_Mleczarka/Art/ThirdParty/Quaternius/MedievalVillageMegaKit/FBX/Prop_WoodenFence_Single.fbx";
         const string GateFbx = "Assets/_Mleczarka/Art/World/Furtka_Pastwisko.fbx", GatePrefab = "Assets/_Mleczarka/Prefabs/World/Furtka_Pastwisko.prefab";
         const float FenceHeight = 1.5f;   // płot z pakietu ma 0,81 m — na krowy podnosimy do ok. 1,2 m
         const float PostWidth = 0.14f;
@@ -274,7 +274,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
         }
 
         // ---------- pastwisko: ogrodzenie z furtką ----------
-        static float _pitch, _fenceScale = 1f, _gateScale = 1f; static bool _longX, _gateLongX;
+        internal static float _pitch; static float _fenceScale = 1f, _gateScale = 1f; static bool _longX, _gateLongX;
 
         static void Measure(GameObject src, out float len, out bool longX)
         {
@@ -285,7 +285,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
             Object.DestroyImmediate(go);
         }
 
-        static GameObject SetupGatePrefab(GameObject fence, StringBuilder log)
+        internal static GameObject SetupGatePrefab(GameObject fence, StringBuilder log)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(GateFbx);
             if (!fence || !model) { log.AppendLine("UWAGA: brak płotu albo furtki: " + FenceFbx + " / " + GateFbx); return null; }
@@ -307,7 +307,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
         }
 
         /// <summary>Prostokąt pastwiska za domem (i stodołą), od strony przeciwnej do drogi: sam teren, bez budynków, drzew, płotów i dróg.</summary>
-        static bool TryPasture(Vector3 house, Vector3 road, Transform barn, int nW, int nD, List<(Vector3 c, Quaternion q, float w, float d)> used,
+        internal static bool TryPasture(Vector3 house, Vector3 road, Transform barn, int nW, int nD, List<(Vector3 c, Quaternion q, float w, float d)> used,
                                out Vector3 c, out Quaternion q, out float w, out float d)
         {
             var away = house - road; away.y = 0; if (away.sqrMagnitude < 0.01f) away = Vector3.forward; away.Normalize();
@@ -356,7 +356,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
             return !Physics.OverlapBox(mid, ext, q, ~0, QueryTriggerInteraction.Ignore).Any(col => !(col is TerrainCollider));
         }
 
-        static void BuildPasture(Transform parent, GameObject fence, GameObject gatePrefab, Vector3 c, Quaternion q, float w, float d, Vector3 house, StringBuilder log)
+        internal static void BuildPasture(Transform parent, GameObject fence, GameObject gatePrefab, Vector3 c, Quaternion q, float w, float d, Vector3 house, StringBuilder log)
         {
             var g = new GameObject("Pastwisko (ogrodzenie)").transform; g.SetParent(parent, false);
             var cs = new[] { new Vector3(-w / 2, 0, -d / 2), new Vector3(w / 2, 0, -d / 2), new Vector3(w / 2, 0, d / 2), new Vector3(-w / 2, 0, d / 2) };
@@ -402,14 +402,14 @@ namespace Mleczarka.ProductionFloor.EditorTools
             PaintGrass(c, q, w, d, house + (c - house) * 0.25f);
         }
 
-        static void SetArea(Cow cow, Vector3 c, Quaternion q, float w, float d)
+        internal static void SetArea(Cow cow, Vector3 c, Quaternion q, float w, float d)
         {
             cow.hasArea = true; cow.areaCenter = c; cow.areaYaw = q.eulerAngles.y;
             cow.areaHalf = new Vector2(Mathf.Max(0.5f, w / 2 - 1.6f), Mathf.Max(0.5f, d / 2 - 1.6f));
         }
 
         /// <summary>Pod pastwiskiem trawa jak na podwórzu (zamiast uprawy z pola).</summary>
-        static void PaintGrass(Vector3 c, Quaternion q, float w, float d, Vector3 yard)
+        internal static void PaintGrass(Vector3 c, Quaternion q, float w, float d, Vector3 yard)
         {
             var ty = Terrain.activeTerrains.FirstOrDefault(t => Inside(t, yard)); if (!ty) return;
             var yd = ty.terrainData; var yl = yd.terrainLayers;
@@ -489,7 +489,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
             var rs = t.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return t.position;
             var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); return new Vector3(b.center.x, t.position.y, b.center.z);
         }
-        static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
+        internal static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
         static Vector3 Ground(Vector3 p)
         {
             var hits = Physics.RaycastAll(p + Vector3.up * 40f, Vector3.down, 90f, ~0, QueryTriggerInteraction.Ignore);

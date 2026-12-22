@@ -1,5 +1,8 @@
 # CHANGELOG — Mleczarka (Unity)
 
+## [0.5] 2026-12-22 — żywy świat
+- Dzień i noc, pogoda, dom z łóżkiem, 40 mieszkańców z prośbami, pies, kury, owce, świnie i konie, 10 miejsc do odkrycia, 20 celów kariery, szybsze tempo. Szczegóły: PROJECT_STATUS.md.
+
 ## [Nieopublikowane]
 ### 2026-11-11 (etap 5: symulacja w świecie)
 - Nowa scena **Swiat_Gmina** budowana z menu: mapa z wersji HTML ×2 (drogi, 6 gospodarstw, mleczarnia, rynek, Mleczpol, pola, las, wzgórza na krawędziach). Teren 380 m z wyrównanymi placami i drogami malowanymi na terenie.

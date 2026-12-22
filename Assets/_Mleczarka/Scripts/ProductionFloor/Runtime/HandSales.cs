@@ -30,7 +30,7 @@ namespace Mleczarka.ProductionFloor
 
         class Customer
         {
-            public GameObject go; public Animator anim; public Product want; public int spot;
+            public GameObject go; public Animator anim; public Product want; public int qty = 1; public int spot;
             public Vector3 target; public bool leaving, arrived; public float speed = 1.25f, idleUntil;
         }
 
@@ -113,7 +113,7 @@ namespace Mleczarka.ProductionFloor
             for (int i = 0; i < marketSpots.Length; i++)
             {
                 bool taken = _customers.Any(c => c.spot == i && !c.leaving);
-                if (career && !taken && Time.time >= _respawnAt[i] && npcPrefab && marketSpots[i]) SpawnCustomer(i);
+                if (career && Open && !taken && Time.time >= _respawnAt[i] && npcPrefab && marketSpots[i]) SpawnCustomer(i);
             }
             foreach (var c in _customers.ToList())
             {
@@ -138,9 +138,12 @@ namespace Mleczarka.ProductionFloor
                 else { Destroy(c.go); _customers.Remove(c); continue; }
                 if (c.anim) { c.anim.SetFloat(SpeedId, moving, 0.15f, Time.deltaTime); Grounded(c.anim); }
             }
-            if (!career) foreach (var c in _customers.Where(c => !c.leaving)) Leave(c);
+            if (!career || !Open) foreach (var c in _customers.Where(c => !c.leaving)) Leave(c);
             foreach (var (r, npc) in _receiverNpcs) { var a = npc ? npc.GetComponentInChildren<Animator>() : null; if (a) Grounded(a); }
         }
+
+        /// <summary>Rynek działa od 5:00 do 22:00; nocą klienci śpią.</summary>
+        bool Open { get { var c = G.Sim.Clock(); return c.hh >= 5 && c.hh < 22; } }
 
         void SpawnCustomer(int spot)
         {
@@ -149,6 +152,7 @@ namespace Mleczarka.ProductionFloor
             var go = Spawn(from, Quaternion.LookRotation(s.position - from), Random.Range(0, 100000));
             go.name = "Klient na rynku";
             var c = new Customer { go = go, anim = go.GetComponentInChildren<Animator>(), spot = spot, target = Ground(s.position), want = PickWish() };
+            float r = Random.value; int most = c.want == Product.Ser ? 2 : CareerSim.MaxHand; c.qty = Mathf.Min(most, r < 0.4f ? 1 : r < 0.78f ? 2 : 3);
             _customers.Add(c);
         }
 
@@ -170,7 +174,7 @@ namespace Mleczarka.ProductionFloor
             c.leaving = true; c.speed = 1.4f;
             var s = marketSpots[c.spot];
             c.target = Ground(s.position - s.forward * 14f + s.right * Random.Range(-8f, 8f));
-            _respawnAt[c.spot] = Time.time + Random.Range(6f, 14f);
+            _respawnAt[c.spot] = Time.time + Random.Range(3f, 8f) * (P.career.owned.Contains("stragan") ? 0.6f : 1f);
         }
 
         // ---------- towar w dłoni ----------
@@ -252,6 +256,9 @@ namespace Mleczarka.ProductionFloor
             return Product.Twarog;
         }
 
+        /// <summary>Ile sztuk wziąć z koszyka: tyle, ile chce najbliższy klient na ten towar.</summary>
+        int WantedQty(Product g) => Mathf.Max(1, _customers.Where(x => x.go && !x.leaving && x.want == g).OrderBy(x => Dist(x.go.transform.position)).Select(x => x.qty).FirstOrDefault());
+
         OrderState OrderFor(int client) => G.Sim.ClaimedBy(GameController.Me).FirstOrDefault(o => Simulation.ClientIndex(o.client) == client);
 
         string Hint()
@@ -280,16 +287,17 @@ namespace Mleczarka.ProductionFloor
             var cust = NearCustomer();
             if (cust != null)
             {
-                string w = GameData.P(cust.want).Name;
-                if (p.career.hand == (int)cust.want) return $"F — podaj klientowi: {w} ({Money.Zl(Money.M2(CareerSim.StallPrice(p, cust.want) * 1.1))} zł)";
+                string w = $"{cust.qty} × {GameData.P(cust.want).Name}"; int give = Mathf.Min(cust.qty, Mathf.Max(1, p.career.handQty));
+                if (p.career.hand == (int)cust.want) return $"F — podaj klientowi: {give} × {GameData.P(cust.want).Name} (po {Money.Zl(Money.M2(CareerSim.StallPrice(p, cust.want) * 1.1))} zł)";
                 if (p.career.hand >= 0) return $"Klient chce: {w}. Masz: {GameData.P((Product)p.career.hand).Name} — odłóż do koszyka (F przy rowerze)";
                 return $"Klient chce: {w} — weź z koszyka roweru (F przy rowerze)";
             }
             if (NearBike && place.Kind != PlaceKind.Dom)
             {
                 if (p.career.hand >= 0) return $"F — odłóż do koszyka: {GameData.P((Product)p.career.hand).Name}";
-                if (p.career.basket.Sum() > 0) return $"F — weź z koszyka: {GameData.P(BestFromBasket()).Name}   ·   E — wsiądź na rower";
+                if (p.career.basket.Sum() > 0) { var bb = BestFromBasket(); return $"F — weź z koszyka: {Mathf.Min(WantedQty(bb), p.career.basket[(int)bb])} × {GameData.P(bb).Name}   ·   E — wsiądź na rower"; }
             }
+            if (place.Kind == PlaceKind.Rynek && !Open) return "Rynek śpi. Klienci wrócą o 5:00 — prześpij się w domu.";
             return null;
         }
 
@@ -316,14 +324,14 @@ namespace Mleczarka.ProductionFloor
             var cust = NearCustomer();
             if (cust != null)
             {
-                var r = G.Run(new HandSell(GameController.Me, cust.want));
+                var r = G.Run(new HandSell(GameController.Me, cust.want, cust.qty));
                 if (r.Ok) { Leave(cust); G.Act(Mleczarka.Player.ActionAnim.Kind.Podaje, 1.2f); }
                 return r;
             }
             if (NearBike && place.Kind != PlaceKind.Dom)
             {
                 if (p.career.hand >= 0) { var rr = G.Run(new ReturnHand(GameController.Me)); if (rr.Ok) G.Act(Mleczarka.Player.ActionAnim.Kind.Bierze, 1.1f); return rr; }
-                if (p.career.basket.Sum() > 0) { var rt = G.Run(new TakeFromBasket(GameController.Me, BestFromBasket())); if (rt.Ok) G.Act(Mleczarka.Player.ActionAnim.Kind.Bierze, 1.1f); return rt; }
+                if (p.career.basket.Sum() > 0) { var gd = BestFromBasket(); var rt = G.Run(new TakeFromBasket(GameController.Me, gd, WantedQty(gd))); if (rt.Ok) G.Act(Mleczarka.Player.ActionAnim.Kind.Bierze, 1.1f); return rt; }
             }
             return null;
         }
@@ -342,7 +350,7 @@ namespace Mleczarka.ProductionFloor
             var near = NearCustomer();
             foreach (var c in _customers)
                 if (c.go && c.arrived && !c.leaving && Dist(c.go.transform.position) < 22f)
-                    Bubble(c.go.transform.position + Vector3.up * 2.15f, "Poproszę: " + GameData.P(c.want).Name, c == near);
+                    Bubble(c.go.transform.position + Vector3.up * 2.15f, $"Poproszę: {c.qty} × {GameData.P(c.want).Name}", c == near);
             var p = P;
             foreach (var (r, npc) in _receiverNpcs)
             {
