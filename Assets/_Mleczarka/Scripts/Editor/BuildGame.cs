@@ -26,6 +26,9 @@ namespace Mleczarka.EditorTools
                 targetGroup = BuildTargetGroup.Standalone,
                 options = BuildOptions.None,
             };
+            // Direct3D 11 jako domyślny: przy Direct3D 12 gra v0.6 kończyła się błędem sterownika podczas zamykania (D3D12Core.dll)
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 });
             PlayerSettings.productName = "Mleczarka";
             PlayerSettings.companyName = "Mleczarka";
             var report = BuildPipeline.BuildPlayer(options);

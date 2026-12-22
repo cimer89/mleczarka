@@ -5,6 +5,8 @@
 - **Noszenie:** `CarryRig` + `Limb` (dwukostne IK po animacji). Przedmiot przypięty do tułowia, dłonie sięgają do niego. Z ładunkiem 1,9 m/s (z Shiftem 3–4).
 - **Rower:** `BikeRiderIK` ustawia całą sylwetkę po animacji. Model `Rower.fbx` ma osobną część `Rower_Kierownica` i punkty `Rower_Chwyt_L/P`; kierownica 8 cm wyżej i 5 cm bliżej, siodełko 5 cm niżej (źródło: `Blender/Rower_Kierownica.blend`).
 - **Pomiar** (menu Kariera → 15, klatki w `Screenshots/film`): ślizganie stóp w chodzie 0,19 m/s, w truchcie 0,46, w biegu 0,90; dłonie na chwytach z błędem do 0,2 cm, stopy na pedałach 0 cm. Uwaga: wcześniejsze pomiary były zawyżone, bo w trybie wsadowym kości odświeżały się tylko przy renderowaniu.
+- **Testy:** kariera 82/82, hala 64/64; w grze (w tle): świat, krowy, rynek, transport, czynności, film z animacji. Gotowy .exe: 77 kl./s przy 1920×1080, zapis gracza wczytany, 3 zamknięcia bez błędu. Nie sprawdzone klawiaturą w oknie: jazda rowerem i dojenie (sprawdzone ruchem sterowanym z testu).
+- **Direct3D 11** jako domyślny w wersji .exe (`BuildGame`): z Direct3D 12 było 87 kl./s, ale proces padał w D3D12Core.dll przy zamykaniu (przyczyny nie ustalono).
 - **Mixamo:** pliki lokalnie w `Art/ThirdParty/Mixamo`, nie w repozytorium (licencja Adobe). Po sklonowaniu: menu Kariera → 16 podstawia klipy Quaternius.
 
 # STAN NA 2026-12-22 — żywy świat, v0.5 (Claude)
