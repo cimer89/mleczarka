@@ -1,5 +1,11 @@
 # CHANGELOG — Mleczarka (Unity)
 
+## [0.6] 2026-12-22 — nowe animacje
+- Chód, bieg i sprint zrobione od nowa (klipy Mixamo, tempo dobrane do prędkości). Postać rusza krokiem, po chwili truchta, Ctrl zostawia spokojny chód. Skręca łukiem i wyhamowuje, zamiast sunąć i stawać w miejscu.
+- Noszenie: skrzynka trzymana oburącz przed brzuchem, towar z koszyka na dłoni. Z ładunkiem idzie się wolniej.
+- Rower: dłonie na chwytach, stopy na pedałach, pochylony tułów, kierownica z koszykiem skręca, na postoju noga podpiera rower. Koła i korba kręcą się w dobrą stronę.
+- Dojenie: przysiad przy krowie z dłońmi przy wymionach.
+
 ## [0.5] 2026-12-22 — żywy świat
 - Dzień i noc, pogoda, dom z łóżkiem, 40 mieszkańców z prośbami, pies, kury, owce, świnie i konie, 10 miejsc do odkrycia, 20 celów kariery, szybsze tempo. Szczegóły: PROJECT_STATUS.md.
 

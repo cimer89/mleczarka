@@ -147,6 +147,8 @@ namespace Mleczarka.ProductionFloor
         /// <summary>Wymiona: pod brzuchem, bliżej tylnych nóg (głowa krowy po stronie +Z).</summary>
         Vector3 Udder => transform.position + Vector3.up * 0.58f - transform.forward * 0.42f;
         public bool Milking => _milking;
+        /// <summary>Testy: udaje przytrzymane F podczas dojenia.</summary>
+        public static bool testHeld;
         public double SessionLiters => _session;
 
         void StartMilking()
@@ -187,7 +189,7 @@ namespace Mleczarka.ProductionFloor
         {
             var pl = G ? G.player : null; if (!pl) { _milking = false; return; }
             var a = ActionAnim.For(pl);
-            bool held = UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.isPressed;
+            bool held = testHeld || UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.isPressed;
             float t = Time.time - _milkStart;
             if (t > 0.9f && a)
             {

@@ -1,3 +1,12 @@
+# STAN NA 2026-12-22, 23:45 — nowe animacje postaci, v0.6 (Claude)
+
+- **Przyczyna złego chodu:** klip Walk_Loop ma naturalnie 0,93 m/s, a grał przy 2 m/s; Jog_Fwd_Loop 6,3 m/s przy 4,8 i z opadaniem bioder o 25 cm; z klawiatury postać nigdy nie szła, tylko od razu biegła; po puszczeniu klawisza stawała w miejscu, a nogi jeszcze biegły.
+- **Teraz:** `MixamoSetup` (menu Kariera → 16) importuje klipy `MX_…` i buduje stan „Ruch” w Rolnik / Mieszkaniec / Pracownik.controller. Prędkości: chód 1,9, trucht 4,4, bieg 6,8 m/s. `FarmerController.Walk`: rusza krokiem, po 0,7 s trucht, Shift — bieg, Ctrl — chód; idzie tam, gdzie patrzy; wyhamowuje.
+- **Noszenie:** `CarryRig` + `Limb` (dwukostne IK po animacji). Przedmiot przypięty do tułowia, dłonie sięgają do niego. Z ładunkiem 1,9 m/s (z Shiftem 3–4).
+- **Rower:** `BikeRiderIK` ustawia całą sylwetkę po animacji. Model `Rower.fbx` ma osobną część `Rower_Kierownica` i punkty `Rower_Chwyt_L/P`; kierownica 8 cm wyżej i 5 cm bliżej, siodełko 5 cm niżej (źródło: `Blender/Rower_Kierownica.blend`).
+- **Pomiar** (menu Kariera → 15, klatki w `Screenshots/film`): ślizganie stóp w chodzie 0,19 m/s, w truchcie 0,46, w biegu 0,90; dłonie na chwytach z błędem do 0,2 cm, stopy na pedałach 0 cm. Uwaga: wcześniejsze pomiary były zawyżone, bo w trybie wsadowym kości odświeżały się tylko przy renderowaniu.
+- **Mixamo:** pliki lokalnie w `Art/ThirdParty/Mixamo`, nie w repozytorium (licencja Adobe). Po sklonowaniu: menu Kariera → 16 podstawia klipy Quaternius.
+
 # STAN NA 2026-12-22 — żywy świat, v0.5 (Claude)
 
 - **Dzień i noc:** `DayCycle` — słońce od 4:54 do 20:36 ze wschodu na zachód, nocą księżyc i gwiazdy; niebo to płynne przejście trzech panoram HDRI (shader `Art/Shaders/Niebo_Dzien_Noc`), światło otoczenia i mgła zmieniają się z godziną. Po zmroku świecą okna i 80 latarni (pula 7 najbliższych świateł), lampa gracza / roweru / reflektory, świetliki.

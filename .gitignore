@@ -22,3 +22,6 @@
 .idea/
 .DS_Store
 Thumbs.db
+# Mixamo: wolno używać w grze, nie wolno rozdawać surowych plików
+/Assets/_Mleczarka/Art/ThirdParty/Mixamo/
+/Assets/_Mleczarka/Art/ThirdParty/Mixamo.meta

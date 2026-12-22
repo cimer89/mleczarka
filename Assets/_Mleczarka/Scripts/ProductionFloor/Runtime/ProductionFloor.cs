@@ -1,3 +1,4 @@
+using Mleczarka.Player;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -116,48 +117,34 @@ namespace Mleczarka.ProductionFloor
             ProcessWorkInput();
         }
 
-        Animator _anim; int _carryLayer = -2; float _carryW; bool _sized;
+        bool _sized;
         static Bounds Bounds(GameObject g)
         {
             var rs = g.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return new Bounds(g.transform.position, Vector3.one * 0.3f);
             var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); return b;
         }
 
-        /// <summary>Skrzynka trzymana w dłoniach przed klatką piersiową (warstwa „Noszenie” = ręce z animacji Walk_Carry_Loop).</summary>
+        /// <summary>Skrzynka trzymana oburącz przed brzuchem (CarryRig: przypięta do tułowia, dłonie sięgają do jej boków); z ładunkiem idzie się wolniej.</summary>
         void LateUpdate()
         {
-            if (!G || !G.player || !carriedVisual) return;
-            if (!_anim) { _anim = G.player.GetComponentInChildren<Animator>(); _carryLayer = -2; }
-            if (_anim && _carryLayer == -2) _carryLayer = _anim.runtimeAnimatorController ? _anim.GetLayerIndex("Noszenie") : -1;
-            bool carrying = carriedVisual.activeSelf;
-            _carryW = Mathf.MoveTowards(_carryW, carrying ? 1 : 0, Time.deltaTime * 5);
-            if (_anim && _carryLayer > 0) _anim.SetLayerWeight(_carryLayer, _carryW);
-            if (!carrying) return;
-            var t = G.player.transform; var fwd = t.forward;
-            Transform lh = _anim && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.LeftHand) : null;
-            Transform rh = _anim && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
-            // skrzynka ma rozmiar, który da się nieść (ok. 45 × 30 cm), a jej spód leży na dłoniach
+            if (!G || !G.player || !carriedVisual || !carriedVisual.activeSelf) return;
+            var rig = CarryRig.For(G.player); var t = G.player.transform; G.player.Load(1.9f, 3f);
+            // skrzynka ma rozmiar, który da się nieść (ok. 45 × 30 cm)
             if (!_sized)
             {
                 _sized = true;
                 carriedVisual.transform.rotation = Quaternion.identity;
                 var b0 = Bounds(carriedVisual);
                 float k = Mathf.Min(0.46f / Mathf.Max(0.01f, Mathf.Max(b0.size.x, b0.size.z)), 0.3f / Mathf.Max(0.01f, b0.size.y));
-                carriedVisual.transform.localScale *= k;
+                carriedVisual.transform.localScale *= k; b0 = Bounds(carriedVisual); _ext = b0.extents;
+                _turn = _ext.z > _ext.x; if (_turn) _ext = new Vector3(_ext.z, _ext.y, _ext.x); // dłuższym bokiem w poprzek
+                _off = Quaternion.Inverse(carriedVisual.transform.rotation) * (b0.center - carriedVisual.transform.position);
             }
-            Vector3 palms = t.position + Vector3.up * 1.0f + fwd * 0.36f;
-            if (lh && rh && _carryLayer > 0 && _carryW > 0.9f)
-            {
-                var mid = (lh.position + rh.position) / 2;
-                float hh = Vector3.Dot(mid - t.position, Vector3.up), ff = Vector3.Dot(mid - t.position, fwd);
-                if (hh > 0.7f && hh < 1.4f && ff > 0.15f) palms = mid;
-            }
-            carriedVisual.transform.rotation = Quaternion.LookRotation(fwd, Vector3.up);
-            carriedVisual.transform.position = palms;
-            var bb = Bounds(carriedVisual);
-            var target = palms + Vector3.up * (0.03f + bb.extents.y) + fwd * 0.04f;
-            carriedVisual.transform.position += target - bb.center;
+            var c = rig ? rig.Box(_ext) : t.position + Vector3.up * 1.1f + t.forward * 0.4f;
+            var q = Quaternion.LookRotation(t.forward) * Quaternion.Euler(0, _turn ? 90 : 0, 0);
+            carriedVisual.transform.SetPositionAndRotation(c - q * _off, q);
         }
+        Vector3 _ext, _off; bool _turn;
 
         public void ProcessWorkInput()
         {

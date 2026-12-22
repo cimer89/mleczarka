@@ -29,7 +29,7 @@ Zapis jest w folderze użytkownika Windows, nie w folderze gry:
 (wklej ścieżkę w pasek adresu Eksploratora plików).
 
 ## Sterowanie (najważniejsze)
-- **WASD** — chodzenie i jazda, **Shift** — bieg, **Spacja** — skok / hamulec ręczny, **mysz** — kamera (kliknij, by złapać kursor).
+- **WASD** — ruch i jazda (postać rusza krokiem, po chwili truchta), **Shift** — bieg, **Ctrl** — spokojny chód, **Spacja** — skok / hamulec ręczny, **mysz** — kamera (kliknij, by złapać kursor).
 - **E** — wsiądź / wysiądź, **R** — postaw pojazd na koła.
 - **F** — akcja w miejscu (kup mleko, przelej, rozładuj, sprzedaj), **Q** (przytrzymaj) — praca przy sprzęcie lub maszynie.
 - **TAB** — zarządzanie mleczarnią, **O** — zamówienia, **M** — mapa, **G** — garaż.

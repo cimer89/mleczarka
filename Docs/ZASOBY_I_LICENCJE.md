@@ -63,3 +63,7 @@ Zasady:
 ## FactoryKit i FoodKit — integracja głównej hali (2026-11-11)
 
 Zaimportowano posiadane archiwa Kenney Factory Kit 3.0 i Food Kit 2.0 do Assets/_Mleczarka/Art/ThirdParty/Kenney/FactoryKit oraz FoodKit. Lokalne License.txt potwierdzają CC0 i komercyjne wykorzystanie bez obowiązkowej atrybucji. Każdy katalog zawiera SOURCE.md z autorem, datą i SHA256 oryginalnego archiwum. Materiały URP i prefaby opisuje Docs/PRODUKCJA_GLOWNA_GRA.md. Oryginalnych modeli i tekstur nie zmieniano.
+
+## Mixamo — chód, bieg i noszenie (2026-12-22)
+
+Pobrane z konta użytkownika: Breathing Idle, Walking, Jogging, Running, Fast Run, Walking (z pudłem) i zestaw Farming Pack. Leżą lokalnie w `Assets/_Mleczarka/Art/ThirdParty/Mixamo` (nazwy `MX_…`). Warunki Adobe pozwalają używać ich w grze bez opłat, ale nie pozwalają rozdawać samych plików, dlatego folder jest w `.gitignore` i nie ma go w repozytorium. Są tylko w zbudowanej grze. Po sklonowaniu repozytorium trzeba uruchomić menu **Mleczarka → Kariera → 16**: bez plików Mixamo podstawi klipy z biblioteki Quaternius (CC0).

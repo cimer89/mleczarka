@@ -44,6 +44,7 @@ namespace Mleczarka.EditorTools
                 mi.animationType = ModelImporterAnimationType.Generic;
                 mi.importAnimation = false;
             }
+            else if (Is(assetPath, "/ThirdParty/Mixamo/")) { /* ustawienia humanoida nadaje MixamoSetup */ }
             else
             {
                 mi.animationType = ModelImporterAnimationType.None;

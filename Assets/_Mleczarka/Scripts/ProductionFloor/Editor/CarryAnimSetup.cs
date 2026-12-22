@@ -19,6 +19,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
         {
             var clip = new[] { Q + "UniversalAnimationLibrary2/UAL2_Standard.fbx", Q + "UniversalAnimationLibrary/UAL1_Standard.fbx" }
                 .SelectMany(p => AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>()).FirstOrDefault(c => c.name == "Walk_Carry_Loop");
+            if (MixamoSetup.Present) clip = MixamoSetup.Clip("MX_Skrzynka_Stoi") ?? clip;
             if (!clip) { Debug.LogError("[Mleczarka] Brak klipu Walk_Carry_Loop."); return; }
             string maskPath = Gen + "Maska_Rece.mask";
             var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(maskPath);

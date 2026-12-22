@@ -104,8 +104,10 @@ namespace Mleczarka.ProductionFloor
             if (!G || !G.player) return;
             bool career = CareerSim.Active(P);
             UpdateCustomers(career);
-            UpdateHandItem(career);
+            _career = career;
         }
+        bool _career;
+        void LateUpdate() { if (G && G.player) UpdateHandItem(_career); }
 
         void UpdateCustomers(bool career)
         {
@@ -179,6 +181,7 @@ namespace Mleczarka.ProductionFloor
 
         // ---------- towar w dłoni ----------
 
+        Vector3 _handExt, _handOff;
         void UpdateHandItem(bool career)
         {
             int want = career && !G.player.CurrentVehicle && !G.player.OnBike ? P.career.hand : -1;
@@ -194,18 +197,16 @@ namespace Mleczarka.ProductionFloor
                         _handItem = Instantiate(src);
                         foreach (var col in _handItem.GetComponentsInChildren<Collider>()) Destroy(col);
                         var b = Bounds(_handItem); float k = 0.16f / Mathf.Max(0.01f, Mathf.Max(b.size.x, b.size.y, b.size.z));
-                        _handItem.transform.localScale *= k;
+                        _handItem.transform.localScale *= k; _handItem.transform.rotation = Quaternion.identity; b = Bounds(_handItem); _handExt = b.extents; _handOff = b.center - _handItem.transform.position;
                     }
                 }
             }
             if (!_handItem) return;
-            var anim = G.player.GetComponentInChildren<Animator>();
-            var hand = anim && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
-            var t = G.player.transform;
-            var pos = hand ? hand.position + t.forward * 0.06f : t.position + Vector3.up * 1.0f + t.forward * 0.35f + t.right * 0.2f;
+            // towar stoi na otwartej dłoni przed sobą (CarryRig: przypięty do tułowia, dłoń sięga pod niego)
+            var rig = Mleczarka.Player.CarryRig.For(G.player); var t = G.player.transform; G.player.Load(1.9f, 4f);
+            var c = rig ? rig.Item(_handExt) : t.position + Vector3.up * 1.1f + t.forward * 0.35f + t.right * 0.2f;
             _handItem.transform.rotation = Quaternion.LookRotation(t.forward);
-            var bb = Bounds(_handItem);
-            _handItem.transform.position += pos - new Vector3(bb.center.x, bb.min.y, bb.center.z);
+            _handItem.transform.position = c - _handItem.transform.rotation * _handOff;
         }
 
         GameObject ModelFor(Product p)

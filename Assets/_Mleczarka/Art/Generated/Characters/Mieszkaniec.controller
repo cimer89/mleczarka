@@ -217,36 +217,68 @@ BlendTree:
   m_Name: Ruch
   m_Childs:
   - serializedVersion: 2
-    m_Motion: {fileID: 7994627924475153551, guid: 42f94e7bc71d5a328fd6ec04cef7cd68, type: 3}
+    m_Motion: {fileID: -203655887218126122, guid: 4b6f11fd75df61b40890c496732e0a96, type: 3}
     m_Threshold: 0
     m_Position: {x: 0, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
-    m_DirectBlendParameter: Blend
+    m_DirectBlendParameter: Speed
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: -7003542030617561338, guid: 42f94e7bc71d5a328fd6ec04cef7cd68, type: 3}
-    m_Threshold: 2
+    m_Motion: {fileID: -203655887218126122, guid: caedca4894812c14fb0dcf89cb764fec, type: 3}
+    m_Threshold: 0.45
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 1
+    m_TimeScale: 0.26470587
     m_CycleOffset: 0
-    m_DirectBlendParameter: Blend
+    m_DirectBlendParameter: Speed
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: -8815886378510225334, guid: 42f94e7bc71d5a328fd6ec04cef7cd68, type: 3}
-    m_Threshold: 4.8
+    m_Motion: {fileID: -203655887218126122, guid: caedca4894812c14fb0dcf89cb764fec, type: 3}
+    m_Threshold: 0.8
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 1.12
+    m_TimeScale: 0.47058824
     m_CycleOffset: 0
-    m_DirectBlendParameter: Blend
+    m_DirectBlendParameter: Speed
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: -4950333804767787469, guid: 42f94e7bc71d5a328fd6ec04cef7cd68, type: 3}
-    m_Threshold: 7.5
+    m_Motion: {fileID: -203655887218126122, guid: caedca4894812c14fb0dcf89cb764fec, type: 3}
+    m_Threshold: 1.3
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 1.12
+    m_TimeScale: 0.76470584
     m_CycleOffset: 0
-    m_DirectBlendParameter: Blend
+    m_DirectBlendParameter: Speed
+    m_Mirror: 0
+  - serializedVersion: 2
+    m_Motion: {fileID: -203655887218126122, guid: caedca4894812c14fb0dcf89cb764fec, type: 3}
+    m_Threshold: 1.9
+    m_Position: {x: 0, y: 0}
+    m_TimeScale: 1.117647
+    m_CycleOffset: 0
+    m_DirectBlendParameter: Speed
+    m_Mirror: 0
+  - serializedVersion: 2
+    m_Motion: {fileID: -203655887218126122, guid: caedca4894812c14fb0dcf89cb764fec, type: 3}
+    m_Threshold: 2.4
+    m_Position: {x: 0, y: 0}
+    m_TimeScale: 1.4117647
+    m_CycleOffset: 0
+    m_DirectBlendParameter: Speed
+    m_Mirror: 0
+  - serializedVersion: 2
+    m_Motion: {fileID: -203655887218126122, guid: 86b01e4856618744f81a4c505fc7b305, type: 3}
+    m_Threshold: 4.4
+    m_Position: {x: 0, y: 0}
+    m_TimeScale: 0.7857143
+    m_CycleOffset: 0
+    m_DirectBlendParameter: Speed
+    m_Mirror: 0
+  - serializedVersion: 2
+    m_Motion: {fileID: -203655887218126122, guid: 5e1b6fabed4b2684888829111f3c5217, type: 3}
+    m_Threshold: 6.8
+    m_Position: {x: 0, y: 0}
+    m_TimeScale: 1.2363636
+    m_CycleOffset: 0
+    m_DirectBlendParameter: Speed
     m_Mirror: 0
   m_BlendParameter: Speed
   m_BlendParameterY: Speed
@@ -973,7 +1005,7 @@ AnimatorState:
   - {fileID: 9100885264933013077}
   m_StateMachineBehaviours: []
   m_Position: {x: 50, y: 50, z: 0}
-  m_IKOnFeet: 0
+  m_IKOnFeet: 1
   m_WriteDefaultValues: 1
   m_Mirror: 0
   m_SpeedParameterActive: 0
@@ -1315,14 +1347,14 @@ AnimatorState:
   - {fileID: -4518693900788338289}
   m_StateMachineBehaviours: []
   m_Position: {x: 50, y: 50, z: 0}
-  m_IKOnFeet: 0
+  m_IKOnFeet: 1
   m_WriteDefaultValues: 1
   m_Mirror: 0
   m_SpeedParameterActive: 0
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 3659977189094709723, guid: 42f94e7bc71d5a328fd6ec04cef7cd68, type: 3}
+  m_Motion: {fileID: -203655887218126122, guid: 77358de6e5316074cb7a718b5308d9d5, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -1490,7 +1522,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 4786625530542965921, guid: fdda75a3203551ceaa2037192c8a0aa2, type: 3}
+  m_Motion: {fileID: -203655887218126122, guid: 998e4eea836080c42bddb67da5eab9f7, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 

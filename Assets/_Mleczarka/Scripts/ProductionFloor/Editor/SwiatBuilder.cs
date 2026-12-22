@@ -65,15 +65,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
         static void Player()
         {
             var f = Object.FindFirstObjectByType<FarmerController>(); if (!f) return;
-            f.runSpeed = 4.8f; f.sprintSpeed = 7.5f; f.bikeSpeed = 8.5f; f.bikeSprint = 12.5f; f.bikeAccel = 3.2f; EditorUtility.SetDirty(f);
-            var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(Gen + "Characters/Rolnik.controller");
-            var loco = c.layers[0].stateMachine.states.Select(s => s.state).First(s => s.name == "Ruch");
-            if (loco.motion is BlendTree bt)
-            {
-                var ch = bt.children; bt.useAutomaticThresholds = false;
-                for (int i = 0; i < ch.Length; i++) { string n = ch[i].motion ? ch[i].motion.name : ""; if (n.StartsWith("Jog")) { ch[i].threshold = 4.8f; ch[i].timeScale = 1.12f; } if (n.StartsWith("Sprint")) { ch[i].threshold = 7.5f; ch[i].timeScale = 1.12f; } }
-                bt.children = ch; EditorUtility.SetDirty(bt); EditorUtility.SetDirty(c);
-            }
+            MixamoSetup.Speeds(f); f.bikeSpeed = 8.5f; f.bikeSprint = 12.5f; f.bikeAccel = 3.2f; EditorUtility.SetDirty(f); MixamoSetup.Apply(_log);
         }
 
         static Material Mat(string n) => AssetDatabase.LoadAssetAtPath<Material>(Mats + n + ".mat");

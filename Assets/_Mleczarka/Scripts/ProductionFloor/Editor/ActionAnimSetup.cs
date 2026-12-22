@@ -45,6 +45,7 @@ namespace Mleczarka.ProductionFloor.EditorTools
             foreach (var (kind, name, clipName, loop) in Acts)
             {
                 var clip = clips.FirstOrDefault(c => c.name == clipName);
+                if (kind == ActionAnim.Kind.Doi && MixamoSetup.Present) clip = MixamoSetup.Clip("MX_Doi") ?? clip;
                 if (!clip) { log.AppendLine($"brak klipu {clipName}"); continue; }
                 var st = sm.AddState(name); st.motion = clip;
                 var tin = sm.AddAnyStateTransition(st);

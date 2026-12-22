@@ -17,11 +17,13 @@ namespace Mleczarka.Player
         public InputActionAsset actions;
 
         [Header("Ruch")]
-        public float walkSpeed = 2.0f;
-        public float runSpeed = 4.8f;
-        public float sprintSpeed = 7.5f;
-        public float acceleration = 10f;
-        public float turnSpeed = 720f;
+        public float walkSpeed = 1.9f;
+        public float runSpeed = 4.4f;
+        public float sprintSpeed = 6.8f;
+        public float acceleration = 7f;
+        public float turnSpeed = 600f;
+        /// <summary>Po tylu sekundach ciągłego marszu postać sama przechodzi w trucht (Ctrl — zostaje przy chodzie).</summary>
+        public float walkBeforeRun = 0.7f;
         public float jumpHeight = 1.0f;
         public float gravity = -20f;
 
@@ -55,6 +57,7 @@ namespace Mleczarka.Player
         {
             _cc = GetComponent<CharacterController>();
             _anim = GetComponentInChildren<Animator>();
+            if (_anim) _anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; // pozy ustawiane po animacji (rower, noszenie) potrzebują świeżych kości
             _renderers = GetComponentsInChildren<Renderer>(true);
             var map = actions.FindActionMap("Player", true);
             _move = map.FindAction("Move", true);
@@ -85,7 +88,7 @@ namespace Mleczarka.Player
                     orbital.VerticalAxis.Value = Mathf.Lerp(orbital.VerticalAxis.Value, 18f, Time.deltaTime * 2f);
                 }
                 if (_vehicle) _vehicle.SetInput(0f, 0f, true);
-                else if (_anim) _anim.SetFloat(SpeedId, 0f, 0.1f, Time.deltaTime);
+                else { _speed = 0f; if (_anim) _anim.SetFloat(SpeedId, 0f, 0.1f, Time.deltaTime); }
                 return;
             }
             UpdateCursor();
@@ -131,20 +134,28 @@ namespace Mleczarka.Player
         void Walk()
         {
             if (OnBike) { Ride(); return; }
-            Vector2 input = _move.ReadValue<Vector2>();
+            Vector2 input = MoveInput;
             Transform cam = Camera.main ? Camera.main.transform : transform;
             Vector3 fwd = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, fwd);
             Vector3 dir = Vector3.ClampMagnitude(fwd * input.y + right * input.x, 1f);
 
-            float target = dir.sqrMagnitude < 0.01f ? 0f : (_sprint.IsPressed() ? sprintSpeed : Mathf.Lerp(walkSpeed, runSpeed, dir.magnitude));
-            _speed = Mathf.MoveTowards(_speed, target, acceleration * Time.deltaTime);
-
-            if (dir.sqrMagnitude > 0.01f)
+            // rusza krokiem, po chwili przechodzi w trucht; Shift — bieg, Ctrl albo lekkie wychylenie gałki — chód
+            bool moving = dir.sqrMagnitude > 0.01f; float dt = Time.deltaTime;
+            _moveHeld = moving ? _moveHeld + dt : Mathf.Max(0f, _moveHeld - dt * 3f);
+            if (_moveHeld > walkBeforeRun + 0.3f) _moveHeld = walkBeforeRun + 0.3f;
+            float target = 0f;
+            if (moving)
             {
-                var want = Quaternion.LookRotation(dir, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, want, turnSpeed * Time.deltaTime);
+                bool walk = WalkInput || dir.magnitude < 0.6f;
+                target = SprintInput ? sprintSpeed : walk ? walkSpeed * Mathf.Clamp(dir.magnitude / 0.5f, 0.5f, 1f) : _moveHeld < walkBeforeRun ? walkSpeed : runSpeed;
+                if (Time.time < loadUntil) target = Mathf.Min(target, SprintInput ? loadRun : loadWalk);
+                float ang = Vector3.Angle(transform.forward, dir);
+                target *= Mathf.Lerp(1f, 0.3f, Mathf.InverseLerp(50f, 150f, ang)); // ostry zwrot wyhamowuje zamiast sunąć bokiem
+                float rate = turnSpeed * Mathf.Lerp(1f, 0.6f, Mathf.InverseLerp(walkSpeed, sprintSpeed, _speed)) * Mathf.Clamp(ang / 40f, 0.15f, 1f);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir, Vector3.up), rate * dt);
             }
+            _speed = Mathf.MoveTowards(_speed, target, (target > _speed ? acceleration : 13f) * dt);
 
             // isGrounded CharacterControllera migocze na nierównym terenie i przy schodzeniu ze zbocza —
             // krótki margines (0,15 s) zamiast surowej wartości, inaczej postać "pływa" w pozie skoku po ziemi.
@@ -162,16 +173,29 @@ namespace Mleczarka.Player
             if (!grounded && !_jumping && _airTime < 0.15f && _velocity.y < 0f) _velocity.y = Mathf.Min(_velocity.y, -6f);
             _velocity.y += gravity * Time.deltaTime;
 
-            Vector3 horizontal = (dir.sqrMagnitude > 0.01f ? dir.normalized : transform.forward * 0f) * _speed;
-            _cc.Move((horizontal + Vector3.up * _velocity.y) * Time.deltaTime);
+            // idzie tam, gdzie patrzy (łukiem w zakręcie, z wyhamowaniem po puszczeniu klawisza) — stopy się nie ślizgają
+            var from = transform.position;
+            _cc.Move((transform.forward * _speed + Vector3.up * _velocity.y) * dt);
+            float real = Vector3.ProjectOnPlane(transform.position - from, Vector3.up).magnitude / Mathf.Max(dt, 0.0001f);
+            if (real < _speed * 0.6f) _speed = Mathf.MoveTowards(_speed, real, 25f * dt); // ściana, płot
             if (_cc.isGrounded) _airTime = 0f;
 
             if (_anim)
             {
-                _anim.SetFloat(SpeedId, OnBike ? 0f : _speed, 0.1f, Time.deltaTime);
+                _anim.SetFloat(SpeedId, OnBike ? 0f : _speed, 0.05f, dt);
                 _anim.SetBool(GroundedId, _cc.isGrounded || (_airTime < 0.15f && !_jumping));
             }
         }
+
+        /// <summary>Sterowanie postacią i rowerem z zewnątrz (testy animacji): x, y = ruch jak WASD, z > 0,5 = Shift.</summary>
+        [System.NonSerialized] public System.Func<Vector3> autoWalk;
+        Vector2 MoveInput => autoWalk != null ? new Vector2(autoWalk().x, autoWalk().y) : _move.ReadValue<Vector2>();
+        bool SprintInput => autoWalk != null ? autoWalk().z > 0.5f : _sprint.IsPressed();
+        bool WalkInput => autoWalk != null ? autoWalk().z < -0.5f : Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
+        float _moveHeld;
+        /// <summary>Niesiony ładunek spowalnia: prędkość chodu i z Shiftem, ważne do podanej chwili (odświeżane co klatkę przez niosącego).</summary>
+        [System.NonSerialized] public float loadUntil, loadWalk = 1.9f, loadRun = 3f;
+        public void Load(float walk, float run) { loadUntil = Time.time + 0.1f; loadWalk = walk; loadRun = run; }
 
         /// <summary>Sterowanie z zewnątrz (testy jazdy, później AI): x = gaz, y = skręt, z = hamulec ręczny.</summary>
         [System.NonSerialized] public System.Func<Vector3> autopilot;
@@ -210,40 +234,38 @@ namespace Mleczarka.Player
             if (_anim) _animHasBike = System.Array.Exists(_anim.parameters, p => p.nameHash == BikeId);
             if (_anim && _animHasBike) _anim.SetBool(BikeId, OnBike);
             if (!OnBike) ResetBikePose();
-            if (_model) _model.localPosition = _modelPos + (OnBike ? Vector3.up * bikeSeatLift + Vector3.forward * bikeSeatForward : Vector3.zero);
-            if (OnBike && _bike) { _bike.localRotation = Quaternion.identity; _steerParts = null; bikeSeatFix = Vector3.zero; CacheSteer(); _bike.localRotation = Quaternion.Euler(0, BikeYawOffset, 0); }
+            if (_model) _model.localPosition = _modelPos;
+            if (OnBike && _bike) { _bike.localRotation = Quaternion.identity; _steerParts = null; BikeStand = 1f; CacheSteer(); _bike.localRotation = Quaternion.Euler(0, BikeYawOffset, 0); }
             if (_anim)
             {
                 var ik = _anim.GetComponent<BikeRiderIK>(); if (!ik) ik = _anim.gameObject.AddComponent<BikeRiderIK>();
                 ik.Setup(this, OnBike ? _bike : null);
             }
         }
-        public float bikeSeatLift = 0.42f, bikeSeatForward = 0.16f;
 
         // ---------- jazda rowerem: kierownica, przechył, rozpędzanie, hamowanie ----------
         [Header("Rower")]
         public float bikeAccel = 3.2f, bikeBrake = 6f, bikeWheelbase = 1.08f;
         const float bikeMaxSteer = 30f, bikeMaxLean = 20f;
-        /// <summary>Pochylenie tułowia w przód, żeby dłonie sięgały kierownicy (poza z biblioteki siedzi prosto jak w aucie).</summary>
-        const float bikeRiderPitch = 30f;
         float _steer, _lean, _crankAngle, _wheelAngle, _brakeHold;
         Transform _bikeFront, _bikeRear, _bikeCrank; Quaternion _rearRot, _crankRot;
-        Transform[] _steerParts; Vector3[] _steerPos; Quaternion[] _steerRot;
+        Transform[] _steerParts; Vector3[] _steerPos; Quaternion[] _steerRot; Vector3 _axisA, _axisDir;
         public Transform BikeCrankTransform => _bikeCrank;
         public Transform BikeFrontTransform => _bikeFront;
         public float BikeSteer => _steer;
         public float BikeLean => _lean;
         /// <summary>Model roweru ma przód (przednie koło) po stronie -Z — wtedy obracamy go o 180°, żeby jechał przodem.</summary>
         public float BikeYawOffset { get; private set; }
-        /// <summary>Korekta położenia rowerzysty względem siodełka (liczona przez BikeRiderIK z kości miednicy).</summary>
-        [System.NonSerialized] public Vector3 bikeSeatFix;
+        /// <summary>0–1: podparcie nogą na postoju; 0–1: siła pedałowania (kołysanie tułowia).</summary>
+        public float BikeStand { get; private set; }
+        public float BikeEffort { get; private set; }
         public float BikeCrank => _crankAngle;
 
         void Ride()
         {
             float dt = Time.deltaTime;
-            Vector2 input = _move.ReadValue<Vector2>();
-            bool sprint = _sprint.IsPressed();
+            Vector2 input = MoveInput;
+            bool sprint = SprintInput;
             float max = sprint ? bikeSprint : bikeSpeed;
             // W — pedałowanie (rozpędzanie), S — hamulec, a na postoju powolne cofanie (prowadzenie roweru)
             if (input.y > 0.1f) _speed = Mathf.MoveTowards(_speed, max * input.y, bikeAccel * (sprint ? 1.35f : 1f) * dt);
@@ -268,6 +290,8 @@ namespace Mleczarka.Player
             _wheelAngle += _speed / 0.34f * Mathf.Rad2Deg * dt;
             if (input.y > 0.1f) _crankAngle += Mathf.Max(_speed, 1.2f) / 0.34f * Mathf.Rad2Deg * 0.45f * dt; // pedałuje tylko przy gazie
 
+            BikeStand = Mathf.MoveTowards(BikeStand, Mathf.Abs(_speed) < 0.3f && input.y < 0.1f ? 1f : 0f, dt * 2.8f);
+            BikeEffort = Mathf.MoveTowards(BikeEffort, input.y > 0.1f ? (sprint ? 1f : 0.55f) : 0f, dt * 3f);
             bool grounded = _cc.isGrounded;
             _airTime = grounded ? 0f : _airTime + dt;
             if (grounded && _velocity.y < 0f) _velocity.y = -2f;
@@ -287,24 +311,25 @@ namespace Mleczarka.Player
         {
             if (!_bike) return;
             // przechył całego zestawu (rower + rowerzysta) wokół styku kół z ziemią
-            var lean = Quaternion.AngleAxis(_lean, Vector3.forward);
+            var lean = Quaternion.AngleAxis(_lean + 8f * Mathf.SmoothStep(0, 1, BikeStand), Vector3.forward);
             _bike.localRotation = lean * Quaternion.Euler(0, BikeYawOffset, 0);
-            if (_model) { _model.localPosition = lean * (_modelPos + Vector3.up * bikeSeatLift + Vector3.forward * bikeSeatForward + bikeSeatFix); _model.localRotation = lean * Quaternion.Euler(bikeRiderPitch, 0, 0) * _modelRot; }
+            // rowerzystę ustawia po animacji BikeRiderIK (miednica, tułów, stopy, dłonie)
             // kierownica z przednim kołem i koszykiem obraca się wokół pionu przez piastę przedniego koła
             if (_steerParts == null) CacheSteer();
             if (_steerParts == null || !_bikeFront) return;
-            var axisPoint = _bike.InverseTransformPoint(_bikeFront.position);
-            var rot = Quaternion.AngleAxis(_steer * 0.7f, Vector3.up);
+            var axisPoint = _axisA;
+            var rot = Quaternion.AngleAxis(_steer * 0.8f, _axisDir);
+            var axle = Quaternion.Inverse(_bike.rotation) * Vector3.Cross(_bike.up, transform.forward).normalized; // oś kół i korby w układzie roweru: w prawo od jazdy
             for (int i = 0; i < _steerParts.Length; i++)
             {
                 var t = _steerParts[i]; if (!t) continue;
                 // pozycje w układzie roweru; części mogą mieć innego rodzica, więc liczymy przez świat
                 var basePos = _steerPos[i];
                 t.position = _bike.TransformPoint(axisPoint + rot * (basePos - axisPoint));
-                t.rotation = _bike.rotation * rot * _steerRot[i] * (t == _bikeFront ? Quaternion.AngleAxis(_wheelAngle, Vector3.right) : Quaternion.identity);
+                t.rotation = _bike.rotation * rot * (t == _bikeFront ? Quaternion.AngleAxis(_wheelAngle, axle) : Quaternion.identity) * _steerRot[i];
             }
-            if (_bikeRear) _bikeRear.localRotation = _rearRot * Quaternion.AngleAxis(_wheelAngle, Vector3.right);
-            if (_bikeCrank) _bikeCrank.localRotation = _crankRot * Quaternion.AngleAxis(_crankAngle, Vector3.right);
+            if (_bikeRear) _bikeRear.rotation = _bike.rotation * Quaternion.AngleAxis(_wheelAngle, axle) * _rearRot;
+            if (_bikeCrank) _bikeCrank.rotation = _bike.rotation * Quaternion.AngleAxis(_crankAngle, axle) * _crankRot;
         }
 
         /// <summary>
@@ -330,18 +355,23 @@ namespace Mleczarka.Player
 
         void CacheSteer()
         {
-            var parts = new System.Collections.Generic.List<Transform>();
+            var parts = new System.Collections.Generic.List<Transform>(); Transform stem = null;
             BikeFront(_bike, out _bikeFront, out _bikeRear);
-            if (_bikeRear) _rearRot = _bikeRear.localRotation;
+            var inv = Quaternion.Inverse(_bike.rotation);
+            if (_bikeRear) _rearRot = inv * _bikeRear.rotation;
             if (_bikeFront) parts.Add(_bikeFront);
             foreach (var t in _bike.GetComponentsInChildren<Transform>(true))
             {
-                if (t.name.EndsWith("Korba_ObrotX")) { _bikeCrank = t; _crankRot = t.localRotation; }
-                // kierownica i koszyk są częścią ramy — skręca tylko przednie koło
+                if (t.name.EndsWith("Korba_ObrotX")) { _bikeCrank = t; _crankRot = inv * t.rotation; }
+                // kierownica z widelcem, chwyty i koszyk skręcają razem z przednim kołem (dzieci koszyka jadą z nim)
+                if ((t.name.Contains("Kierownica") || t.name.Contains("Chwyt") || t.name.Contains("Koszyk")) && !parts.Any(p => t.IsChildOf(p))) parts.Add(t);
+                if (t.name.Contains("Kierownica")) stem = t;
             }
             if (!_bikeFront) return;
             _steerParts = parts.ToArray();
             BikeYawOffset = _bike.InverseTransformPoint(_bikeFront.position).z < _bike.InverseTransformPoint(_bikeRear.position).z ? 180f : 0f;
+            // oś skrętu: od piasty przedniego koła przez główkę ramy (początek obiektu kierownicy)
+            _axisA = _bike.InverseTransformPoint(_bikeFront.position); _axisDir = stem ? (_bike.InverseTransformPoint(stem.position) - _axisA).normalized : Vector3.up;
             _steerPos = parts.Select(t => _bike.InverseTransformPoint(t.position)).ToArray();
             _steerRot = parts.Select(t => Quaternion.Inverse(_bike.rotation) * t.rotation).ToArray();
         }
@@ -350,8 +380,8 @@ namespace Mleczarka.Player
         {
             if (_steerParts != null && _bike)
                 for (int i = 0; i < _steerParts.Length; i++) if (_steerParts[i]) { _steerParts[i].position = _bike.TransformPoint(_steerPos[i]); _steerParts[i].rotation = _bike.rotation * _steerRot[i]; }
-            if (_bikeRear) _bikeRear.localRotation = _rearRot;
-            if (_bikeCrank) _bikeCrank.localRotation = _crankRot;
+            if (_bikeRear && _bike) _bikeRear.rotation = _bike.rotation * _rearRot;
+            if (_bikeCrank && _bike) _bikeCrank.rotation = _bike.rotation * _crankRot;
             if (_bike) _bike.localRotation = Quaternion.Euler(0, BikeYawOffset, 0);
             if (_model) _model.localRotation = _modelRot;
             _steer = 0; _lean = 0; _speed = 0;

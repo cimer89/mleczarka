@@ -148,7 +148,7 @@ namespace Mleczarka.UI
             var card = Shell("Sterowanie", null);
             string[] rows =
             {
-                "WASD — chodzenie i jazda · Shift — bieg · Spacja — skok / hamulec ręczny",
+                "WASD — ruch (po chwili trucht) · Shift — bieg · Ctrl — spokojny chód · Spacja — skok / hamulec ręczny",
                 "Mysz — kamera (kliknij, aby złapać kursor; Escape go zwalnia)",
                 "E — wsiądź / wysiądź · R — postaw pojazd na koła",
                 "F — akcja w miejscu: umowa z gospodarstwem, pompowanie mleka, rozładunek, sprzedaż na rynku",

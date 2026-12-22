@@ -280184,11 +280184,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mleczarka.Runtime::Mleczarka.Player.FarmerController
   actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  walkSpeed: 2
-  runSpeed: 4.8
-  sprintSpeed: 7.5
-  acceleration: 10
-  turnSpeed: 720
+  walkSpeed: 1.9
+  runSpeed: 4.4
+  sprintSpeed: 6.8
+  acceleration: 7
+  turnSpeed: 600
+  walkBeforeRun: 0.7
   jumpHeight: 1
   gravity: -20
   cinemachineCamera: {fileID: 1256560774}
@@ -280202,8 +280203,6 @@ MonoBehaviour:
   enterDistance: 3.5
   bikeSpeed: 8.5
   bikeSprint: 12.5
-  bikeSeatLift: 0.42
-  bikeSeatForward: 0.16
   bikeAccel: 3.2
   bikeBrake: 6
   bikeWheelbase: 1.08
