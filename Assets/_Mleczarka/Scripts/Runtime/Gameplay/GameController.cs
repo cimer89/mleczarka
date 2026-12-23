@@ -62,6 +62,7 @@ namespace Mleczarka.Gameplay
         {
             FarmerController.CanEnter = VehicleLock;
             FarmerController.Locked -= OnVehicleLocked; FarmerController.Locked += OnVehicleLocked;
+            Mleczarka.Vehicles.WheeledVehicle.Rescued -= OnRescued; Mleczarka.Vehicles.WheeledVehicle.Rescued += OnRescued;
             var me = Sim.S.players[Me];
             if (CareerSim.Active(me) && Sim.S.t <= 0 && player)
             {
@@ -280,6 +281,7 @@ namespace Mleczarka.Gameplay
             var a = Mleczarka.Player.ActionAnim.For(player); if (a) a.Play(k, seconds);
         }
 
+        static void OnRescued(Mleczarka.Vehicles.WheeledVehicle v) { if (Instance) Instance.Say($"Woda zalała silnik. {(v.name.StartsWith("Cyst") ? "Cysterna wyciągnięta" : "Dostawczak wyciągnięty")} z rzeki na suchy grunt.", true); }
         static void OnVehicleLocked(string msg) { if (Instance) Instance.Say(msg, true); }
 
         /// <summary>Kariera: pojazdy są dostępne dopiero po zakupie.</summary>

@@ -145,6 +145,7 @@ namespace Mleczarka.ProductionFloor
         public void ToggleBike()
         {
             if (!bike) return;
+            if (G.player.OnBike && G.player.WaterDepth > 0.38f) { G.Say("Nie zostawisz roweru w rzece — wyprowadź go na brzeg.", true); return; }
             if (G.player.OnBike)
             {
                 var yaw = G.player.BikeYawOffset;

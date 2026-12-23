@@ -1,3 +1,12 @@
+# STAN NA 2026-12-23 — kolizje i woda, v0.7 (Claude)
+
+- **Testy:** `KolizjeTest` 13/13 (barierki, drzewa, skarpa, pływanie, rower i auto w rzece; ruch sterowany z testu, nie klawiaturą), kariera 82/82, hala 64/64, świat, krowy, rynek, transport, film z animacji. Gotowy .exe: 78 kl./s przy 1920×1080, zapis wczytany, 2 zamknięcia bez błędu.
+- **Narzędzia:** menu Kariera → 17 (`KolizjeFix`, można powtarzać), Testy → Przegląd kolizji obiektów (`KolizjeAudyt`), Testy → Kolizje i woda (`KolizjeTest`, film w `Screenshots/kolizje_film`).
+- **Barierki:** `Most_Balustrada` nie miała kolizji; teraz jeden ciągły BoxCollider na stronę mostu (6 szt.). Tablice 24, skrzynie 6.
+- **Drzewa:** promień z promieni puszczonych w siatkę kory, kapsuła zaczyna się pod ziemią, środek na osi (teren Unity nie obraca kolizji drzew).
+- **Rower:** `FarmerWater.cs` (część FarmerController): `BikeGround` (pochylenie wg terenu), `BikeObstacles` (kapsuła przy przednim i tylnym kole).
+- **Woda:** `River` (przekroje rzeki, lustro, prąd, cząstki); pływanie od 1,3 m głębokości, stan „Pływa” w Rolnik.controller; `WheeledVehicle.Water` (wyporność, opór, zalany silnik, powrót na suchy grunt po ok. 4 s).
+
 # STAN NA 2026-12-22, 23:45 — nowe animacje postaci, v0.6 (Claude)
 
 - **Przyczyna złego chodu:** klip Walk_Loop ma naturalnie 0,93 m/s, a grał przy 2 m/s; Jog_Fwd_Loop 6,3 m/s przy 4,8 i z opadaniem bioder o 25 cm; z klawiatury postać nigdy nie szła, tylko od razu biegła; po puszczeniu klawisza stawała w miejscu, a nogi jeszcze biegły.

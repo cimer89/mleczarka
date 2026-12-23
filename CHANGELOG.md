@@ -1,5 +1,14 @@
 # CHANGELOG — Mleczarka (Unity)
 
+## [0.7] 2026-12-23 — kolizje i woda
+- Barierki na mostach zatrzymują rower i samochody (wcześniej były tylko obrazkiem). Kolizję dostały też tablice miejscowości i skrzynie przy mleczarni.
+- Drzewa: kolizja pnia mierzona z modelu i bez zwężenia przy ziemi, więc koła nie wchodzą w pień. Sosny nie mają już niewidzialnej ściany wokół siebie.
+- Rower stoi oboma kołami na ziemi i pochyla się na skarpach; koła i kierownica zatrzymują się na przeszkodach, a przy skośnym uderzeniu rower ociera się i skręca wzdłuż niej.
+- Samochody: osłony przy kołach, nadwozie ślizga się po barierce zamiast stawać.
+- Woda ma głębokość, prąd i opór: brodzenie, pływanie, rozbryzgi, kręgi i plusk.
+- Rower w wodzie: płytko jedzie z oporem, głębiej postać go prowadzi, a na głębokim płynie i holuje go przy boku.
+- Samochód w rzece: woda zalewa silnik, a po kilku sekundach auto wraca na suchy grunt.
+
 ## [0.6] 2026-12-22 — nowe animacje
 - Chód, bieg i sprint zrobione od nowa (klipy Mixamo, tempo dobrane do prędkości). Postać rusza krokiem, po chwili truchta, Ctrl zostawia spokojny chód. Skręca łukiem i wyhamowuje, zamiast sunąć i stawać w miejscu.
 - Noszenie: skrzynka trzymana oburącz przed brzuchem, towar z koszyka na dłoni. Z ładunkiem idzie się wolniej.

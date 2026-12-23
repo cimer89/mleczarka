@@ -11,7 +11,7 @@ namespace Mleczarka.Player
     /// obrót kamery (Cinemachine Orbital Follow), wsiadanie do pojazdu (Interact).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
-    public class FarmerController : MonoBehaviour
+    public partial class FarmerController : MonoBehaviour
     {
         [Header("Wejście")]
         public InputActionAsset actions;
@@ -59,6 +59,7 @@ namespace Mleczarka.Player
             _anim = GetComponentInChildren<Animator>();
             if (_anim) _anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; // pozy ustawiane po animacji (rower, noszenie) potrzebują świeżych kości
             _renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (var r in _renderers) if (r is SkinnedMeshRenderer sk) sk.updateWhenOffscreen = true; // w pływaniu włosy znikały (granice liczone dla postaci stojącej)
             var map = actions.FindActionMap("Player", true);
             _move = map.FindAction("Move", true);
             _look = map.FindAction("Look", true);
@@ -133,7 +134,8 @@ namespace Mleczarka.Player
 
         void Walk()
         {
-            if (OnBike) { Ride(); return; }
+            UpdateWater(Time.deltaTime);
+            if (OnBike && !BikeWater) { Ride(); return; }
             Vector2 input = MoveInput;
             Transform cam = Camera.main ? Camera.main.transform : transform;
             Vector3 fwd = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
@@ -149,20 +151,23 @@ namespace Mleczarka.Player
             {
                 bool walk = WalkInput || dir.magnitude < 0.6f;
                 target = SprintInput ? sprintSpeed : walk ? walkSpeed * Mathf.Clamp(dir.magnitude / 0.5f, 0.5f, 1f) : _moveHeld < walkBeforeRun ? walkSpeed : runSpeed;
+                if (Swimming) target = (SprintInput ? swimFast : swimSpeed) * dir.magnitude * (BikeWater ? 0.7f : 1f);
+                else if (WaterDepth > 0.12f) target *= WadeFactor;
+                if (BikeWater) target = Mathf.Min(target, 1.2f);
                 if (Time.time < loadUntil) target = Mathf.Min(target, SprintInput ? loadRun : loadWalk);
                 float ang = Vector3.Angle(transform.forward, dir);
                 target *= Mathf.Lerp(1f, 0.3f, Mathf.InverseLerp(50f, 150f, ang)); // ostry zwrot wyhamowuje zamiast sunąć bokiem
-                float rate = turnSpeed * Mathf.Lerp(1f, 0.6f, Mathf.InverseLerp(walkSpeed, sprintSpeed, _speed)) * Mathf.Clamp(ang / 40f, 0.15f, 1f);
+                float rate = turnSpeed * Mathf.Lerp(1f, 0.6f, Mathf.InverseLerp(walkSpeed, sprintSpeed, _speed)) * Mathf.Clamp(ang / 40f, 0.15f, 1f) * (Swimming ? 0.3f : BikeWater ? 0.35f : 1f);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir, Vector3.up), rate * dt);
             }
-            _speed = Mathf.MoveTowards(_speed, target, (target > _speed ? acceleration : 13f) * dt);
+            _speed = Mathf.MoveTowards(_speed, target, (Swimming ? 2.2f : target > _speed ? acceleration : 13f) * dt);
 
             // isGrounded CharacterControllera migocze na nierównym terenie i przy schodzeniu ze zbocza —
             // krótki margines (0,15 s) zamiast surowej wartości, inaczej postać "pływa" w pozie skoku po ziemi.
             bool grounded = _cc.isGrounded;
             _airTime = grounded ? 0f : _airTime + Time.deltaTime;
-            if (grounded && _velocity.y < 0f) { _velocity.y = -2f; _jumping = false; }
-            bool nearGround = _airTime < 0.15f && !_jumping;
+            if (grounded && _velocity.y < 0f && !Swimming) { _velocity.y = -2f; _jumping = false; }
+            bool nearGround = _airTime < 0.15f && !_jumping && !Swimming && !BikeWater && WaterDepth < 0.9f;
             if (nearGround && !OnBike && _jump.WasPressedThisFrame())
             {
                 _velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
@@ -170,21 +175,22 @@ namespace Mleczarka.Player
                 if (_anim) { _anim.ResetTrigger(JumpId); _anim.SetTrigger(JumpId); }
             }
             // przy zejściu ze zbocza docisk do ziemi, żeby nie odrywać się na każdym garbie
-            if (!grounded && !_jumping && _airTime < 0.15f && _velocity.y < 0f) _velocity.y = Mathf.Min(_velocity.y, -6f);
-            _velocity.y += gravity * Time.deltaTime;
+            if (!grounded && !_jumping && !Swimming && _airTime < 0.15f && _velocity.y < 0f) _velocity.y = Mathf.Min(_velocity.y, -6f);
+            if (Swimming) SwimVertical(dt); else _velocity.y += gravity * dt;
 
             // idzie tam, gdzie patrzy (łukiem w zakręcie, z wyhamowaniem po puszczeniu klawisza) — stopy się nie ślizgają
             var from = transform.position;
-            _cc.Move((transform.forward * _speed + Vector3.up * _velocity.y) * dt);
+            _cc.Move((transform.forward * _speed + Vector3.up * _velocity.y + _flow * (Swimming ? 1f : WaterDepth > 0.6f ? 0.3f : 0f)) * dt);
             float real = Vector3.ProjectOnPlane(transform.position - from, Vector3.up).magnitude / Mathf.Max(dt, 0.0001f);
-            if (real < _speed * 0.6f) _speed = Mathf.MoveTowards(_speed, real, 25f * dt); // ściana, płot
+            if (!Swimming && real < _speed * 0.6f) _speed = Mathf.MoveTowards(_speed, real, 25f * dt); // ściana, płot
             if (_cc.isGrounded) _airTime = 0f;
 
             if (_anim)
             {
-                _anim.SetFloat(SpeedId, OnBike ? 0f : _speed, 0.05f, dt);
-                _anim.SetBool(GroundedId, _cc.isGrounded || (_airTime < 0.15f && !_jumping));
+                _anim.SetFloat(SpeedId, _speed, 0.05f, dt);
+                _anim.SetBool(GroundedId, Swimming || _cc.isGrounded || (_airTime < 0.15f && !_jumping));
             }
+            if (BikeWater) { BikeBeside(dt); BikeVisuals(); }
         }
 
         /// <summary>Sterowanie postacią i rowerem z zewnątrz (testy animacji): x, y = ruch jak WASD, z > 0,5 = Shift.</summary>
@@ -266,7 +272,7 @@ namespace Mleczarka.Player
             float dt = Time.deltaTime;
             Vector2 input = MoveInput;
             bool sprint = SprintInput;
-            float max = sprint ? bikeSprint : bikeSpeed;
+            float max = (sprint ? bikeSprint : bikeSpeed) * Mathf.Lerp(1f, 0.18f, Mathf.InverseLerp(0.05f, 0.5f, WaterDepth)); // woda hamuje koła
             // W — pedałowanie (rozpędzanie), S — hamulec, a na postoju powolne cofanie (prowadzenie roweru)
             if (input.y > 0.1f) _speed = Mathf.MoveTowards(_speed, max * input.y, bikeAccel * (sprint ? 1.35f : 1f) * dt);
             else if (input.y < -0.1f)
@@ -297,11 +303,14 @@ namespace Mleczarka.Player
             if (grounded && _velocity.y < 0f) _velocity.y = -2f;
             if (!grounded && _airTime < 0.15f && _velocity.y < 0f) _velocity.y = Mathf.Min(_velocity.y, -6f);
             _velocity.y += gravity * dt;
+            // zjazd ze skarpy: rower trzyma się stoku zamiast lecieć nad nim
+            if (!grounded && _velocity.y < 0f && transform.position.y - GroundY(transform.position, transform.position.y - 0.5f) < 0.75f) _velocity.y = Mathf.Min(_velocity.y, -2f - Mathf.Abs(_speed) * 1.1f);
             var before = transform.position;
             _cc.Move((transform.forward * _speed + Vector3.up * _velocity.y) * dt);
             // uderzenie w przeszkodę wyhamowuje
             var moved = Vector3.ProjectOnPlane(transform.position - before, Vector3.up).magnitude;
             if (Mathf.Abs(_speed) > 0.5f && moved < Mathf.Abs(_speed) * dt * 0.3f) _speed *= 0.5f;
+            BikeObstacles(); BikeGround(dt);
 
             if (_anim) { _anim.SetFloat(SpeedId, 0f, 0.1f, dt); _anim.SetBool(GroundedId, true); }
             BikeVisuals();
@@ -312,7 +321,8 @@ namespace Mleczarka.Player
             if (!_bike) return;
             // przechył całego zestawu (rower + rowerzysta) wokół styku kół z ziemią
             var lean = Quaternion.AngleAxis(_lean + 8f * Mathf.SmoothStep(0, 1, BikeStand), Vector3.forward);
-            _bike.localRotation = lean * Quaternion.Euler(0, BikeYawOffset, 0);
+            _bike.localPosition = _bikePos;
+            _bike.localRotation = _bikeTilt * lean * Quaternion.Euler(0, BikeYawOffset, 0);
             // rowerzystę ustawia po animacji BikeRiderIK (miednica, tułów, stopy, dłonie)
             // kierownica z przednim kołem i koszykiem obraca się wokół pionu przez piastę przedniego koła
             if (_steerParts == null) CacheSteer();
@@ -383,6 +393,7 @@ namespace Mleczarka.Player
             if (_bikeRear && _bike) _bikeRear.rotation = _bike.rotation * _rearRot;
             if (_bikeCrank && _bike) _bikeCrank.rotation = _bike.rotation * _crankRot;
             if (_bike) _bike.localRotation = Quaternion.Euler(0, BikeYawOffset, 0);
+            _bikePos = Vector3.zero; _bikeTilt = Quaternion.identity; _pitch = _lift = 0; BikeWater = false;
             if (_model) _model.localRotation = _modelRot;
             _steer = 0; _lean = 0; _speed = 0;
         }
@@ -404,6 +415,7 @@ namespace Mleczarka.Player
                 return;
             }
 
+            if (Swimming && !OnBike) { Locked?.Invoke("Najpierw wyjdź na brzeg."); return; }
             if (OnBike) { BikeToggle?.Invoke(); return; }
             float bikeD = BikeDistance != null ? BikeDistance() : float.MaxValue;
             WheeledVehicle best = null;

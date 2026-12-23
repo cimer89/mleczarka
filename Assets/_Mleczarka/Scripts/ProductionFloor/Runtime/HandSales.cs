@@ -202,6 +202,8 @@ namespace Mleczarka.ProductionFloor
                 }
             }
             if (!_handItem) return;
+            if (_handItem.activeSelf == G.player.Swimming) _handItem.SetActive(!G.player.Swimming); // pływając chowa towar
+            if (G.player.Swimming) return;
             // towar stoi na otwartej dłoni przed sobą (CarryRig: przypięty do tułowia, dłoń sięga pod niego)
             var rig = Mleczarka.Player.CarryRig.For(G.player); var t = G.player.transform; G.player.Load(1.9f, 4f);
             var c = rig ? rig.Item(_handExt) : t.position + Vector3.up * 1.1f + t.forward * 0.35f + t.right * 0.2f;

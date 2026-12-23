@@ -36,6 +36,8 @@ namespace Mleczarka.Player
         void LateUpdate()
         {
             if (!_rider || !_rider.OnBike || !_bike || !_saddle || _b == null) return;
+            if (_rider.BikeWater) { Beside(); return; }
+            _side = 0;
             ikCalls++; _w = Mathf.MoveTowards(_w, 1, Time.deltaTime * 3.5f); float w = Mathf.SmoothStep(0, 1, _w);
             var root = _rider.transform; var up = _bike.up; var fwd = Vector3.ProjectOnPlane(root.forward, up).normalized; var right = Vector3.Cross(up, fwd); var body = Quaternion.LookRotation(fwd, up);
             float a = _rider.BikeCrank * Mathf.Deg2Rad, push = _rider.BikeEffort, st = _rider.BikeStand, sprint = Mathf.InverseLerp(8f, 12f, _rider.CurrentSpeed);
@@ -81,6 +83,16 @@ namespace Mleczarka.Player
                 ge = Mathf.Max(ge, Vector3.Distance(_b[k + 2].position, wrist));
             }
             GripError = ge; PedalError = pe; ikStatus = $"siodełko {(bool)_saddle}, korba {(bool)crank}, chwyty {_gripL && _gripR}, błąd dłoni {ge * 100:0.0} cm, błąd stóp {pe * 100:0.0} cm";
+        }
+
+        float _side;
+        /// <summary>W wodzie: postać obok roweru, prawa dłoń na bliższym chwycie, reszta ciała z animacji (chód albo pływanie).</summary>
+        void Beside()
+        {
+            _w = 0; if (!_gripL) return; _side = Mathf.MoveTowards(_side, 1, Time.deltaTime * 2.5f); var t = _rider.transform; var up = _bike.up;
+            var fing = (t.forward * 0.85f - up * 0.45f + t.right * 0.15f).normalized; var back = (up * 0.85f + t.forward * 0.45f).normalized; var wrist = _gripL.position + back * 0.04f - fing * 0.085f;
+            Limb.Solve(_b[15], _b[16], _b[17], wrist, Limb.Hand(true, fing, back), _b[15].position - Vector3.up * 0.5f + t.right * 0.3f, Mathf.SmoothStep(0, 1, _side)); GripError = Vector3.Distance(_b[17].position, wrist);
+            ikStatus = $"rower obok, błąd dłoni {GripError * 100:0.0} cm";
         }
 
         void OnAnimatorIK(int layer)

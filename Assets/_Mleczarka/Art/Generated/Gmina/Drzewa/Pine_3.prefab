@@ -111,7 +111,7 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.71123004
-  m_Height: 4.2914376
+  m_Radius: 0.22546233
+  m_Height: 4.9169
   m_Direction: 1
-  m_Center: {x: -0.05708833, y: 2.1457188, z: -0.23343872}
+  m_Center: {x: 0, y: 1.8329877, z: 0}

@@ -75,8 +75,36 @@ namespace Mleczarka.Vehicles
             _handbrake = handbrake;
         }
 
+        // ---------- woda: wyporność, opór, prąd, zalany silnik ----------
+        public bool Flooded { get; private set; }
+        public static event System.Action<WheeledVehicle> Rescued;
+        float _wet, _nextSafe; Vector3 _safePos; Quaternion _safeRot; bool _hasSafe;
+
+        void Water()
+        {
+            float dt = Time.fixedDeltaTime, lv = Mleczarka.World.River.Level(transform.position, out var flow), d = lv - (transform.position.y + 0.15f);
+            if (d <= 0f)
+            {
+                _wet = 0f; Flooded = false;
+                if (Time.time > _nextSafe && transform.up.y > 0.9f && _rb.linearVelocity.magnitude < 30f)
+                {
+                    _nextSafe = Time.time + 0.5f; bool all = true; foreach (var w in wheels) if (!w.collider.isGrounded) all = false;
+                    if (all && !Mleczarka.World.River.Near(transform.position, 9f)) { _safePos = transform.position; _safeRot = Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, Vector3.up)); _hasSafe = true; }
+                }
+                return;
+            }
+            float k = Mathf.Clamp01(d / 1.5f); var v = _rb.linearVelocity;
+            if (_wet == 0f) Mleczarka.World.River.Splash(new Vector3(transform.position.x, lv, transform.position.z), Mathf.Clamp(v.magnitude * 0.35f, 0.6f, 3f));
+            _rb.AddForce(Vector3.up * (9.81f * 0.55f * k), ForceMode.Acceleration);
+            _rb.AddForce(-v * (2.4f * k) + flow * (1.2f * k), ForceMode.Acceleration);
+            _rb.AddTorque(-_rb.angularVelocity * (2.5f * k), ForceMode.Acceleration);
+            _wet += dt; if (d > 0.75f && _wet > 0.7f) Flooded = true;
+            if (Flooded && _wet > 4f && _hasSafe) { _wet = 0f; Flooded = false; PlaceAt(_safePos + Vector3.up * 0.4f, _safeRot); Rescued?.Invoke(this); }
+        }
+
         void FixedUpdate()
         {
+            Water();
             if (!HasDriver) { _throttle = 0f; _steer = 0f; _handbrake = true; }
             float forwardSpeed = Vector3.Dot(_rb.linearVelocity, transform.forward);
             float speed01 = Mathf.Clamp01(Mathf.Abs(forwardSpeed) * 3.6f / maxSpeedKmh);
@@ -84,7 +112,7 @@ namespace Mleczarka.Vehicles
 
             // Gaz przeciwny do kierunku jazdy = hamowanie, potem bieg wsteczny.
             bool braking = Mathf.Abs(forwardSpeed) > 0.5f && Mathf.Sign(forwardSpeed) != Mathf.Sign(_throttle) && Mathf.Abs(_throttle) > 0.1f;
-            float torque = (braking || speed01 >= 1f) ? 0f : _throttle * motorTorque;
+            float torque = (braking || Flooded || speed01 >= 1f) ? 0f : _throttle * motorTorque;
 
             foreach (var w in wheels)
             {

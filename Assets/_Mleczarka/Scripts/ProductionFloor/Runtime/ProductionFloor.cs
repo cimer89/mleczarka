@@ -112,7 +112,7 @@ namespace Mleczarka.ProductionFloor
         {
             if (!G) return;
             if (!P.manualHandling) P.manualHandling = true;   // np. po „Nowej grze” stan gracza jest świeży
-            carriedVisual.SetActive(P.carried.Sum() > 0 && !G.player.CurrentVehicle);
+            carriedVisual.SetActive(P.carried.Sum() > 0 && !G.player.CurrentVehicle && !G.player.Swimming);
             nearby = Nearest();
             ProcessWorkInput();
         }
